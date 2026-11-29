@@ -169,7 +169,7 @@ if (p.proj || R.mock || (R.pre && R.pre.class===2027)) {
       HM.map(([k, l]) => `<div style="background:${tint(me.hm[k])}"><b>${me.hm[k]==null?"–":me.hm[k]}</b>${l}</div>`).join("") + `</div></div>`;
     if (me.cmp.length) h += `<div><div class="small" style="margin-bottom:6px"><b>Closest past prospects</b> <span class="muted">(${esc(me.cb)})</span></div><div class="cmpl">` +
       me.cmp.map(c => `<span><a href="./?key=${encodeURIComponent("pre:"+c[0]+"|"+pos+"|"+c[1])}${amp}" style="color:var(--ink)">${esc(c[0])}</a> <span class="muted">${c[1]}, pick ${c[2]} · ${c[3]}% match</span></span><span class="r ${c[6]===1?"up":c[6]<=3?"":"down"}">${esc(c[4])} · ${esc(c[5])}</span>`).join("") + `</div></div>`;
-    h += `<p class="note">Bars are SHAP values from the pre-draft model: how far each college input moves his odds of a ${pos}${T[2]} season versus an average past prospect. Percentiles and comps judge every input on the same 0-100 scale; a comp is a profile match, not a forecast. ${esc(X.meta.asof)} <a href="../pre-draft/data/prospects_2027_master.csv" download>Every 2027 prospect: CSV</a> · <a href="../pre-draft/data/prospects_2027_master.json" download>JSON</a> · <a href="../pre-draft/data/prospects_2027_columns.csv" download>column guide</a> (CC BY 4.0).</p>`;
+    h += `<p class="note">Bars are SHAP values from the pre-draft model: how far each college input moves his odds of a ${pos}${T[2]} season versus an average past prospect. Percentiles and comps judge every input on the same 0-100 scale; a comp is a profile match, not a forecast. ${esc(X.meta.asof)}</p>`;
     body.innerHTML = h;
   })();
 }
