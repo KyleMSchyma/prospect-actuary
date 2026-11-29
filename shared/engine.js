@@ -6,8 +6,8 @@
  *   redraft value      (credible PPG - replacement) x expected games left                                      (dv_10)
  *   dynasty value      rest of 2026 + sum_t v^t x games_t x E[(PPG_t - replacement)+]  (stop-loss, normal)     (dv_11 / dv_13)
  *   2027 picks (1.01-4.NN) sum over tiers P(tier) x sum_k v^k x games x E[(tier PPG + age adj - replacement)+]       (dv_13)
- *   100,000 scale      ANCHOR x the mean of the top-10 raw values on each sheet = 100,000 (dv_10 anchor_top, Kyle 2026-11-24),
- *                      so the #1 player averages about 100,000 but can sit above or below it; values add.
+ *   100,000 scale      c x the mean of the top-10 raw values on each sheet = 100,000 (dv_10 anchor_top, Kyle 2026-11-24), with c
+ *                      set per league (anchorC, R34, 2026-11-29) so the #1 player averages about 100,000 in every league; values add.
  * It replaces the four copies that lived in Trade Values, the Trade Calculator, Market Check and league-value.js.
  * The weekly gate 6b (rf_03_gates.R) checks the Trade Values page, which calls this file, against R in 5 leagues.
  *
@@ -23,6 +23,20 @@
   // 100k anchor (dv_10 ANCHOR_C / anchor_top): the scale is ANCHOR x the top-10 average raw value (the #1 alone when fewer
   // than 10). Must match R exactly; refresh gate 6b compares this page with R.
   const ANCHOR = {d: 1.33, r: 1.31};
+  // League-specific anchor (R34, Kyle 2026-11-29): ANCHOR is the reference league's constant (12 teams, SF, 2 RB / 3 WR / 1 TE,
+  // no flex, full PPR, no TE premium, 4-pt pass TD, no first-down bonus). Other leagues get ANCHOR x exp(sum beta (x - x_ref)),
+  // so the #1 player sits near 100k in every league. Lineup terms fitted on the rebuilt 2018-2026 history (192 lineup leagues;
+  // Football Trade_Values/research/league_anchor). Scoring terms are 0: refit on 65 weeks of 2023-2026 they did not help out of
+  // sample (la_04), so scoring keeps the reference constant; the slots stay so a later refit (R56) can fill them. One
+  // constant per league, so week-to-week steadiness is unchanged; the reference league is exactly ANCHOR (R parity).
+  // Must match dv_10 anchor_league().
+  const LA = {d: {teams:-0.0119, sf:-0.0393, rb:0.0014, wr:-0.0091, te:-0.0231, flex:-0.0094, half:0, tep:0, ptd:0, fd:0},
+              r: {teams:-0.0142, sf:-0.0264, rb:-0.0042, wr:-0.0236, te:-0.0099, flex:-0.0233, half:0, tep:0, ptd:0, fd:0}};
+  const anchorC = (S, k) => { const b = LA[k], n = x => Number(x)||0;
+    const fd = (n(S.fdQB)+n(S.fdRB)+n(S.fdWR)+n(S.fdTE))/4;
+    const z = b.teams*(n(S.teams)-12) + b.sf*(n(S.sf)-1) + b.rb*(n(S.rb)-2) + b.wr*(n(S.wr)-3) + b.te*(n(S.te)-1) + b.flex*n(S.flex)
+            + b.half*(n(S.ppr)===0.5 ? 1 : 0) + b.tep*n(S.tep) + b.ptd*(n(S.ptd)-4) + b.fd*fd;
+    return ANCHOR[k]*Math.exp(z); };
   const anchorTop = (vals, c) => { const v = vals.filter(Number.isFinite).sort((a,b)=>b-a);
     if (v.length < 10) return Math.max(v.length ? v[0] : 0, 1e-9);
     let s = 0; for (let k=0; k<10; k++) s += v[k]; return Math.max(c*s/10, 1e-9); };
@@ -77,7 +91,7 @@
       for (let s=0; s<4*S.teams && s<pv.length; s++){
         const rd = Math.floor(s/S.teams)+1, pk = s%S.teams+1, lab = `${rd}.${String(pk).padStart(2,"0")}`;
         pickRows.push({id:"k:"+lab, slot:lab, n:`2027 Pick ${lab}`, p:"PICK", pick:true, raw:pv[s], src:pvx[s].j}); }   // src: index in D.picks.pros of the prospect this slot is priced as
-      const topR = anchorTop(red.map(r=>r.raw), ANCHOR.r), topD = anchorTop(dyn.map(r=>r.raw), ANCHOR.d);   // top-10 anchor (was the #1 player)
+      const topR = anchorTop(red.map(r=>r.raw), anchorC(S, "r")), topD = anchorTop(dyn.map(r=>r.raw), anchorC(S, "d"));   // top-10 anchor, league-specific constant (R34)
       red.forEach(r=>r.v = 1e5*r.raw/topR); dyn.forEach(r=>r.v = 1e5*r.raw/topD); pickRows.forEach(r=>r.v = 1e5*r.raw/topD);
       const rank = rows => { rows.sort((a,b)=>b.v-a.v); const pc = {};
         rows.forEach((r,k)=>{ r.r = k+1; pc[r.p] = (pc[r.p]||0)+1; r.rp = r.pick ? "" : r.p+pc[r.p]; }); return rows; };
@@ -100,7 +114,7 @@
       const v = tierValue(S, C.RD, pos, [q[0], q2-q[0], q3-q2, 1-q3], d);
       return v==null ? null : 1e5*v/C.topD;
     }
-    return {compute, prospectValue, repLines, keyOf, stoploss, POS, asof: D.asof, data: D};
+    return {compute, prospectValue, repLines, keyOf, stoploss, anchorC, POS, asof: D.asof, data: D};
   }
   PAEngine.keyOf = keyOf; PAEngine.stoploss = stoploss; PAEngine.POS = POS;
   window.PAEngine = PAEngine;

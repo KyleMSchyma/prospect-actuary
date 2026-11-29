@@ -162,7 +162,7 @@ details.rost .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   <ul class="notes">
     <li><b>Values add.</b> Every player is on one 100,000-point scale built from fantasy points per game over replacement, so two players together are worth the sum of their values. A trade is fair when the totals are close.</li>
     <li><b>Too close to call.</b> The values are estimates, not exact prices. When the two totals are within 10% of each other, the calculator does not name a winner. The 10% band is a rule of thumb taken from how far the values have missed in backtests.</li>
-    <li id="adjHow"><b>Adjusted for trade type.</b> For trades with three or more players (dynasty), a second line shows how real trades of that shape usually settle: one of 1-for-2, 2-for-1, 2-for-2, 1-for-3, 2-for-3, 3-for-1, 3-for-2 or 3-for-3, plus the gap between each side's best player. It is fitted on 68,903 Dynasty Daddy trades (Sep-Nov 2026, superflex, players only) and leaves 1-for-1 trades alone. It mostly reflects where the market's prices differ from ours, so it is a market view, not a correction to our values: the totals and the verdict above stay on our additive values. Small throw-ins (under a quarter of the best player's value) count as a fraction of a piece, so a bench add can't flip it.</li>
+    <li id="adjHow"><b>Adjusted for trade type.</b> For trades with three or more players (dynasty), a second line shows how real trades of that shape usually settle: one of 1-for-2, 2-for-1, 2-for-2, 1-for-3, 2-for-3, 3-for-1, 3-for-2 or 3-for-3, plus the gap between each side's best player. It is refit every week on the last six weeks of Dynasty Daddy trades (<span id="adjFit">superflex, players only</span>) and leaves 1-for-1 trades alone. It mostly reflects where the market's prices differ from ours, so it is a market view, not a correction to our values: the totals and the verdict above stay on our additive values. Small throw-ins (under a quarter of the best player's value) count as a fraction of a piece, so a bench add can't flip it.</li>
     <li>Our values have no "consolidation" bonus for the side getting the single best player. Roster spots matter in deep leagues, so if you are giving up depth you can't replace, lean a little toward the side with the best player.</li>
     <li><b>Redraft</b> counts the rest of the 2026 season only. <b>Dynasty</b> adds 2027-2031 with draft-slot potential, aging and the chance of staying in the league. Rookie picks only count in dynasty.</li>
     <li>A value of 0 means the player is not expected to beat a replacement-level starter in your league over that window.</li>
@@ -176,6 +176,7 @@ details.rost .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <script src="../trade-values/data/tv.js"></script>
 <script src="../shared/league.js"></script>
 <script src="../shared/engine.js"></script>
+<script src="data/ta_fit.js"></script>
 <script src="../shared/trade-adjust.js"></script>
 <script src="../shared/sleeper.js"></script>
 <script>
@@ -191,6 +192,7 @@ const fmt = x => (Math.round(x/100)*100).toLocaleString("en-US");   // shown to 
 const f1 = x => x==null ? "" : Number(x).toFixed(1);
 const pchip = p => `<span class="pos" style="color:var(--${p})">${p==="PICK"?"Pick":p}</span>`;
 $("asof").textContent = D.asof;
+{ const F = window.PATradeAdjust && window.PATradeAdjust.FIT, e = $("adjFit"); if (F && e) e.textContent = `${Number(F.trades).toLocaleString()} trades to ${F.asof}, superflex, players only`; }
 
 // ---------- league settings (shared/league.js: same options, storage key and ?league= format as Player Values) ----------
 const L = window.PALeague, DEF = Object.assign({}, L.DEF);
