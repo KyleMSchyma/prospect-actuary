@@ -25,12 +25,13 @@
   const ANCHOR = {d: 1.33, r: 1.31};
   // League-specific anchor (R34, Kyle 2026-11-29): ANCHOR is the reference league's constant (12 teams, SF, 2 RB / 3 WR / 1 TE,
   // no flex, full PPR, no TE premium, 4-pt pass TD, no first-down bonus). Other leagues get ANCHOR x exp(sum beta (x - x_ref)),
-  // so the #1 player sits near 100k in every league instead of ~95k-140k. Lineup terms fitted on the rebuilt 2018-2026 history
-  // (192 lineup leagues), scoring terms on the 2026 week-11 preset grid (Football Trade_Values/research/league_anchor). One
+  // so the #1 player sits near 100k in every league. Lineup terms fitted on the rebuilt 2018-2026 history (192 lineup leagues;
+  // Football Trade_Values/research/league_anchor). Scoring terms are 0: refit on 65 weeks of 2023-2026 they did not help out of
+  // sample (la_04), so scoring keeps the reference constant; the slots stay so a later refit (R56) can fill them. One
   // constant per league, so week-to-week steadiness is unchanged; the reference league is exactly ANCHOR (R parity).
   // Must match dv_10 anchor_league().
-  const LA = {d: {teams:-0.0119, sf:-0.0393, rb:0.0014, wr:-0.0091, te:-0.0231, flex:-0.0094, half:0.0675, tep:-0.0494, ptd:-0.0119, fd:0.0757},
-              r: {teams:-0.0142, sf:-0.0264, rb:-0.0042, wr:-0.0236, te:-0.0099, flex:-0.0233, half:0.0355, tep:-0.0223, ptd:-0.0035, fd:0.0599}};
+  const LA = {d: {teams:-0.0119, sf:-0.0393, rb:0.0014, wr:-0.0091, te:-0.0231, flex:-0.0094, half:0, tep:0, ptd:0, fd:0},
+              r: {teams:-0.0142, sf:-0.0264, rb:-0.0042, wr:-0.0236, te:-0.0099, flex:-0.0233, half:0, tep:0, ptd:0, fd:0}};
   const anchorC = (S, k) => { const b = LA[k], n = x => Number(x)||0;
     const fd = (n(S.fdQB)+n(S.fdRB)+n(S.fdWR)+n(S.fdTE))/4;
     const z = b.teams*(n(S.teams)-12) + b.sf*(n(S.sf)-1) + b.rb*(n(S.rb)-2) + b.wr*(n(S.wr)-3) + b.te*(n(S.te)-1) + b.flex*n(S.flex)
