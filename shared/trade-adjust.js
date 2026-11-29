@@ -10,7 +10,7 @@
  * Throw-in cliff guard: an asset worth under 25% of the trade's best asset counts as a fraction of a piece (0 at 5% or
  * less, full at 25%), so adding a near-worthless bench player cannot flip the read.
  * Limits: dynasty only; picks were not in the fit (trades with a pick get no adjustment); g is clipped to the range seen
- * in training. Refit weekly with the trade-market update (tm_weekly) once that job writes these coefficients.
+ * in training. Refit weekly since 2026-11-29 (R30): tm_weekly runs tm_08_trade_adjust.R, which writes trade-calculator/data/ta_fit.js.
  */
 (function(){
   const FIT = {   // type: [a, b, c, g_max]  (ta_market_fit.csv / ta_market_curves.csv, system ADD, 2026-11-24)
@@ -23,6 +23,13 @@
     "3v2": [-0.16150054, -0.68431486, -0.09212458, 1.272],
     "3v3": [-0.02496583, -0.51690607, -0.13628551, 1.232],
     asof: "2026-11-24", trades: 68903 };
+  // Weekly refit (R30, Kyle 2026-11-29): trade-calculator/data/ta_fit.js (Football Trade_Market/tm_08_trade_adjust.R, last 42
+  // days of trades) sets window.PA_TA_FIT; each type it carries replaces the frozen fit above. Types it leaves out (too few
+  // trades, or a curve that moved more than 0.35 from the frozen one) keep the frozen numbers.
+  const W = window.PA_TA_FIT;
+  if (W && typeof W === "object") { Object.keys(FIT).forEach(k=>{ const f = W[k];
+    if (Array.isArray(f) && f.length===4 && f.every(Number.isFinite)) FIT[k] = f; });
+    if (W.asof) FIT.asof = W.asof; if (W.trades) FIT.trades = W.trades; FIT.window = W.window_days || null; }
   const adjOf = (type, g) => { const f = FIT[type]; if (!f) return type==="1v1" ? 0 : null; const x = Math.max(0, Math.min(f[3], g)); return f[0] + f[1]*x + f[2]*x*x; };
   const w = (v, best) => Math.max(0, Math.min(1, (v/best - 0.05) / 0.20));   // weight of a small piece
   // a, b: arrays of asset values (our additive values, any scale). Returns null when the read does not apply.
