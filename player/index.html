@@ -61,6 +61,7 @@
 </div>
 <script src="../trade-values/data/tv.js"></script>
 <script src="../trade-values/data/vt.js"></script>
+<script src="../trade-values/data/cred.js"></script>
 <script src="../trade-values/data/agetab.js"></script>
 <script src="../value-research/data/dd.js"></script>
 <script src="../shared/league.js"></script>
@@ -272,7 +273,7 @@ if (V && V.kind==="nfl") {
   sec("right", "Dynasty valuation", "", `<p class="small muted">He is not in the current trade values (retired, unsigned, or not valued yet).</p>`);
 }
 
-let MKT = null;   // our rank minus market rank, for the summary card
+let MKT = null, MKTV = null;   // our rank minus market rank (summary card); market value on our scale
 // ---------- market ----------
 if (V && V.kind==="nfl" && window.DD) {
   const MS = {teams:12, ppr:0.5, tep:0, ptd:4, sf:1, rb:2, wr:3, te:1, flex:0, fdQB:0, fdRB:0, fdWR:0, fdTE:0};
@@ -286,9 +287,13 @@ if (V && V.kind==="nfl" && window.DD) {
   let b;
   if (!me && !t) b = `<p class="small muted">Neither we nor the market rank him at these settings.</p>`;
   else { const gap = me && t ? t.ro - me.r : null; MKT = gap;
+    // market value on our scale (UX spec M4): what our player at the market's rank is worth at these settings (same rank
+    // mapping as the pick-pocket research, A98); the difference from our value is the disagreement in value terms
+    const srt = ours.slice().sort((a,b)=>b.v-a.v), mv = t && srt[t.ro-1] ? srt[t.ro-1].v : null; MKTV = mv!=null && me ? {mv, ours: me.v} : null;
     b = `<div class="kv"><div class="stat"><span class="lbl">Our rank</span><span class="big">${me?"#"+me.r:"–"}</span><span class="sm">${me?me.rp:"not ranked"}</span></div>
       <div class="stat"><span class="lbl">Dynasty Daddy</span><span class="big">${t?"#"+t.ro:"–"}</span><span class="sm">${t?t.rp:"not ranked"}</span></div>
-      <div class="stat"><span class="lbl">Gap</span><span class="big ${gap>0?"up":gap<0?"down":""}">${gap==null?"–":(gap>0?"+":"")+gap}</span><span class="sm">${gap==null?"":gap>0?"we rank him higher":gap<0?"the market ranks him higher":"same rank"}</span></div></div>`; }
+      <div class="stat"><span class="lbl">Gap</span><span class="big ${gap>0?"up":gap<0?"down":""}">${gap==null?"–":(gap>0?"+":"")+gap}</span><span class="sm">${gap==null?"":gap>0?"we rank him higher":gap<0?"the market ranks him higher":"same rank"}</span></div></div>` +
+      (MKTV ? `<p class="small" style="margin:8px 0 0"><b>Market value on our scale: ${fmt(MKTV.mv)}</b> <span class="muted">(our #${t.ro} at these settings) vs our ${fmt(MKTV.ours)}, ${Math.abs(MKTV.ours-MKTV.mv) < 0.10*Math.max(MKTV.ours, MKTV.mv) ? "within 10%, so no real disagreement" : MKTV.ours > MKTV.mv ? `we are ${fmt(MKTV.ours-MKTV.mv)} higher` : `the market is ${fmt(MKTV.mv-MKTV.ours)} higher`}.</span></p>` : ""); }
   b += `<p class="note">Fixed settings for a fair comparison: 12 teams, superflex, 0.5 PPR, 4-pt passing TD, 2 RB / 3 WR / 1 TE, no flex, matching Dynasty Daddy's superflex values (snapshot ${esc(window.DD.asof||"")}). This is not customized to your league. A disagreement is not by itself a reason to buy or sell. <a href="../value-research/">Full market check →</a></p>`;
   sec("right", "Market comparison", "Ours vs Dynasty Daddy, ranks", b);
 }
@@ -314,6 +319,10 @@ if (V && V.kind==="nfl" && window.DD) {
               : sh >= 0.42 ? ["Balanced horizon", `${k}% in the rest of 2026 and 2027, ${100-k}% in 2028-2031`]
               : ["Long-tail asset", `${100-k}% of his value is in 2028-2031`]); }
   else if (V.kind==="prospect") badges.push(["All future value", "no NFL games yet: everything is 2027 and later"]);
+  // credibility weight (UX spec M4; trade-values/data/cred.js from dv_12b): how much this season counts in his credible PPG
+  const cr = nfl && window.TVC && p.gsis ? window.TVC.r[p.gsis] : null;
+  if (cr && cr[1] > 0) badges.push(["Credibility", `this season counts ${Math.round(100*cr[0])}% (${cr[1]} games), his history ${100-Math.round(100*cr[0])}%${cr[2] ? ` (${cr[2]} past games)` : ""}`]);
+  else if (cr) badges.push(["Credibility", "no 2026 games yet: his PPG is all history and draft slot"]);
   if (nfl && V.row.s30!=null) badges.push(["Survival", `${Math.round(100*V.row.s30)}% chance he is still playing in 2030`]);
   const mk = MKT==null ? "" : MKT===0 ? `<span class="pill">Same rank as the market</span>` :
     `<span class="pill ${MKT>0?"up":"down"}" title="Our dynasty rank vs Dynasty Daddy, fixed 12-team superflex 0.5 PPR league">${MKT>0?"+":""}${MKT} ranks vs market</span>`;
@@ -350,7 +359,7 @@ if (V && V.kind==="nfl" && window.DD) {
     g += `<polyline class="gl" points="${pv.map((x,k)=>`${pl+k*bw+bw/2},${yg(x.g)}`).join(" ")}"/>` + pv.map((x,k)=>`<circle cx="${pl+k*bw+bw/2}" cy="${yg(x.g)}" r="3.5" class="gd"/>`).join("");
     g += `<text x="${W-pr2+2}" y="${pt-12}" class="ax">games</text></svg>`;
     $("t2in").innerHTML = `<div class="small" style="margin-bottom:4px"><span class="key kb"></span> Share of his dynasty value from each season <span class="key kl"></span> Expected games that season (right scale)</div>${g}
-      <p class="note">*Rest of 2026. Each season's bar already weighs his projected points over your league's replacement player by the chance he is still playing and healthy, and by how far away the season is (the same dynasty value as the tables). Expected games fall with age because the chance of still playing falls.${V.row.s30!=null ? ` Chance he is still playing in 2030: ${Math.round(100*V.row.s30)}%.` : ""}${V.row.cppg!=null ? ` Credible PPG now: ${f1(V.row.cppg)} (a blend of this season and his history; it trusts this season more as games add up).` : ""}</p>
+      <p class="note">*Rest of 2026. Each season's bar already weighs his projected points over your league's replacement player by the chance he is still playing and healthy, and by how far away the season is (the same dynasty value as the tables). Expected games fall with age because the chance of still playing falls.${V.row.s30!=null ? ` Chance he is still playing in 2030: ${Math.round(100*V.row.s30)}%.` : ""}${V.row.cppg!=null ? ` Credible PPG now: ${f1(V.row.cppg)} (a blend of this season and his history; it trusts this season more as games add up).` : ""}${cr && cr[1] > 0 ? ` In the reference league: ${f1(cr[3])} PPG in ${cr[1]} games this season x ${Math.round(100*cr[0])}% + ${cr[4]!=null ? f1(cr[4]) : "prior"} history x ${100-Math.round(100*cr[0])}%, where this season's weight is games / (games + ${window.TVC.k[p.pos] ? window.TVC.k[p.pos][0] : "k"}), smoothed week to week.` : ""}</p>
       ${vetTable()}${links()}`;
   }
   function vetTable(){ if (!vodds) return ""; const T = TIER[p.pos], r = HZ.round100(vodds);
