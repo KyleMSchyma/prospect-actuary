@@ -8,7 +8,9 @@
  * is re-modelled; the tables, the verdicts and R parity are untouched. Saved in this browser ("pa-horizon") and ?horizon=.
  *
  * Tier names (spec): Elite / Starter / Flex / Bench = the models' top / second / third tier / no tier season
- * (QB 8/16/24, RB 8/16/24, WR 12/24/36, TE 6/12/18). Only prospects and 2027 picks have tier odds; NFL players do not yet.
+ * (QB 8/16/24, RB 8/16/24, WR 12/24/36, TE 6/12/18). Prospects and 2027 picks: best finish in years 1-3 (draft models).
+ * NFL players (11-30, M4, Kyle approved; Football A117): NEXT season's finish, from trade-values/data/vt.js (window.TVT,
+ * written weekly by Football Trade_Values/dv_16_vet_tier_odds.R: 0.5 x recalibrated engine simulation + 0.5 x last-finish table).
  * Percentages are rounded to whole numbers that sum to 100 (largest remainder).
  */
 (function(){
@@ -55,6 +57,15 @@
     const a = Math.max(0,+pTop), b = Math.max(a, pTop2==null ? a : +pTop2), c = Math.max(b, +pAny);
     return [a, b-a, c-b, Math.max(0, 1-c)];
   }
+  // veteran next-season odds [E, S, F, B] by gsis id, or by "Name|POS" (the calculator's player key)
+  let vIdx = null;
+  function vet(gsis, n, pos){
+    const T = window.TVT; if (!T || !T.r) return null;
+    let r = gsis ? T.r[gsis] : null;
+    if (!r && n) { if (!vIdx) { vIdx = {}; for (const g in T.r) { const x = T.r[g]; vIdx[x[0]+"|"+x[1]] = x; } } r = vIdx[n+"|"+pos]; }
+    return r ? r.slice(2, 6).map(Number) : null;
+  }
+  const vetSeason = () => (window.TVT && window.TVT.season) || 2027;
   const COL = ["var(--tE)","var(--tS)","var(--tF)","var(--tB)"];
   function bar(P, pos, opt){
     if (!P) return "";
@@ -64,5 +75,5 @@
     const leg = big ? `<div class="pa-tbar-leg">${NAMES.map((n,i)=>`<span><i style="background:${COL[i]}"></i>${n} <b class="num">${r[i]}%</b>${i<3 && T[i] ? ` <span class="muted">top ${pos}${T[i]}</span>` : i===3 ? ` <span class="muted">no tier season</span>` : ""}</span>`).join("")}</div>` : "";
     return `<div class="pa-tbar${big?" big":""}" role="img" aria-label="${tip}" title="${tip}">${segs}</div>${leg}`;
   }
-  window.PAHorizon = {H, TIERS, NAMES, load, save, split, pick, label, desc, toggle, round100, fromCum, bar};
+  window.PAHorizon = {H, TIERS, NAMES, load, save, split, pick, label, desc, toggle, round100, fromCum, bar, vet, vetSeason};
 })();

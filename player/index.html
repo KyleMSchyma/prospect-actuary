@@ -60,6 +60,7 @@
 <footer>Grades from the pre-draft and post-draft prospect models; values from the trade-value models, computed for your league in the browser; market values from Dynasty Daddy (cached weekly snapshot). Player ids and birth dates from <a href="https://nflverse.com">nflverse</a> (CC BY 4.0). Not affiliated with the NFL or any team.</footer>
 </div>
 <script src="../trade-values/data/tv.js"></script>
+<script src="../trade-values/data/vt.js"></script>
 <script src="../trade-values/data/agetab.js"></script>
 <script src="../value-research/data/dd.js"></script>
 <script src="../shared/league.js"></script>
@@ -300,6 +301,8 @@ if (V && V.kind==="nfl" && window.DD) {
   // tier odds only where they are a current forecast: 2027 prospects and the newest drafted class (years 1-3 still ahead)
   const curCls = p.proj || (p.cls && p.cls >= 2026);
   const odds = curCls && pr ? HZ.fromCum(pr.p_top, pr.p_top2, pr.p_any) : null;
+  // NFL players: next season's finish (veteran model, trade-values/data/vt.js; Football A117)
+  const vodds = nfl && HZ.vet ? HZ.vet(p.gsis, p.name, p.pos) : null, vs = HZ.vetSeason ? HZ.vetSeason() : 2027;
   const oddsSrc = !odds ? "" : useBoard ? (V.src || "board model") : R.post ? "post-draft model" : R.mock ? "post-draft model with his mock pick" : "pre-draft model";
   if (!nfl && V.kind!=="prospect") return;
   const S2 = nfl ? HZ.split(V.row, V.C) : {now:0, fut:V.d, all:V.d};
@@ -319,7 +322,8 @@ if (V && V.kind==="nfl" && window.DD) {
       <div class="pills"><span id="sumWk"></span>${mk}</div>
       ${nfl ? `<div class="hzrow"><div id="sumHz"></div><span class="small muted" id="sumHzD"></span></div>` : ""}
     </div><div class="r">
-      ${odds ? `<div class="small"><b>Chances, not verdicts:</b> <span class="muted">fantasy tier in years 1-3 (${esc(oddsSrc)})</span></div>${HZ.bar(odds, p.pos, {big:true})}` : ""}
+      ${vodds ? `<div class="small"><b>Chances, not verdicts:</b> <span class="muted">his ${vs} season finish (next season)</span></div>${HZ.bar(vodds, p.pos, {big:true})}` : ""}
+      ${odds ? `<div class="small"${vodds?' style="margin-top:8px"':""}>${vodds ? "" : "<b>Chances, not verdicts:</b> "}<span class="muted">${vodds ? "Draft model: " : ""}fantasy tier in years 1-3 (${esc(oddsSrc)})</span></div>${HZ.bar(odds, p.pos, {big:true})}` : ""}
       <div class="badges">${badges.map(([t,d])=>`<span class="badge"><b>${t}</b> ${esc(d)}</span>`).join("")}</div>
     </div></section>
     <details class="pa-t2" id="t2"><summary>See actuarial breakdown</summary><div class="in" id="t2in"></div></details>`;
@@ -347,8 +351,12 @@ if (V && V.kind==="nfl" && window.DD) {
     g += `<text x="${W-pr2+2}" y="${pt-12}" class="ax">games</text></svg>`;
     $("t2in").innerHTML = `<div class="small" style="margin-bottom:4px"><span class="key kb"></span> Share of his dynasty value from each season <span class="key kl"></span> Expected games that season (right scale)</div>${g}
       <p class="note">*Rest of 2026. Each season's bar already weighs his projected points over your league's replacement player by the chance he is still playing and healthy, and by how far away the season is (the same dynasty value as the tables). Expected games fall with age because the chance of still playing falls.${V.row.s30!=null ? ` Chance he is still playing in 2030: ${Math.round(100*V.row.s30)}%.` : ""}${V.row.cppg!=null ? ` Credible PPG now: ${f1(V.row.cppg)} (a blend of this season and his history; it trusts this season more as games add up).` : ""}</p>
-      ${links()}`;
+      ${vetTable()}${links()}`;
   }
+  function vetTable(){ if (!vodds) return ""; const T = TIER[p.pos], r = HZ.round100(vodds);
+    return `<div class="small" style="margin:10px 0 4px"><b>Next season (${vs}) finish odds</b></div><div class="tablebox"><table><thead><tr><th>Outcome</th><th>Means</th><th class="r">Chance</th></tr></thead><tbody>` +
+      HZ.NAMES.map((n,i)=>`<tr><td>${n}</td><td>${i===0 ? `top-${T[0]} ${p.pos} in ${vs} by total PPR points` : i<3 ? `${p.pos}${T[i-1]+1}-${T[i]}` : `outside the top ${T[2]}, including a missed season`}</td><td class="r num">${r[i]}%</td></tr>`).join("") +
+      `</tbody></table></div><p class="note">Half from simulating his ${vs} season (projected points per game and how many games players like him played the next year, corrected on past seasons), half from how often players who finished where he is finishing now landed in each tier the next year. Tested on 2021-2025: the odds matched what happened. Mid-season, this season's finish is his rank so far. Updated every Tuesday.</p>`; }
   function links(){ return `<p class="small t2links"><a href="#" data-goto="comparabl">Comparables on this page ↓</a> · <a href="../guide/#points-over-replacement">Points over replacement</a> · <a href="../guide/#credibility">Credibility</a> · <a href="../guide/#survival-aging">Aging and survival</a> · <a href="../guide/#present-value">How seasons add up</a> · <a href="../guide/#tier-definitions">Tier definitions</a> →</p>`; }
   if (!pv) { const T = TIER[p.pos], r = odds ? HZ.round100(odds) : null;
     $("t2in").innerHTML = (r ? `<div class="tablebox"><table><thead><tr><th>Outcome</th><th>Means</th><th class="r">Chance</th></tr></thead><tbody>` +

@@ -556,3 +556,7 @@ body.pa-wb-on{padding-bottom:var(--wb-h,0px)}
 .pa-hzcalc .pkg>div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.82rem}
 .pa-hzcalc .pkg .tag{font-weight:700}
 @media (max-width:760px){ .pa-hzcalc .pkg{grid-template-columns:1fr} .pa-hzcalc .split{font-size:.8rem;gap:4px 8px} }
+/* veteran next-season tier odds (UX spec M4, 11-30): search rows and calculator package odds */
+.pa-sodds{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pa-podds{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}
+.pa-podds>span{display:inline-flex;flex-direction:column;gap:2px;min-width:64px}
