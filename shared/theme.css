@@ -505,3 +505,54 @@ body.pa-wb-on{padding-bottom:var(--wb-h,0px)}
   body.pa-wb-on{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + var(--wb-h,0px))}
   .pa-toast{bottom:calc(64px + env(safe-area-inset-bottom,0px) + var(--wb-h,0px) + 12px)}
 }
+
+/* ---------- UX spec M3 (2026-11-30): tier bar, profile summary card + actuarial drawer, now/future toggle ---------- */
+:root{--tE:#0e6f70;--tS:#3aa6a0;--tF:#e0a73a;--tB:#c9d1dc}
+.pa-tbar{display:flex;height:6px;width:64px;border-radius:3px;overflow:hidden;background:var(--line)}
+.pa-tbar i{display:block;height:100%}
+.pa-tbar.big{width:100%;height:12px;border-radius:6px;margin:6px 0 4px}
+.pa-tbar-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem}
+.pa-tbar-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+.pa-hz{gap:0!important;flex-wrap:nowrap!important}
+.pa-hz button{border-radius:0;font-size:.8rem;padding:5px 11px}
+.pa-hz button:first-child{border-radius:6px 0 0 6px}.pa-hz button:last-child{border-radius:0 6px 6px 0}
+.pa-hz button+button{margin-left:-1px}
+.pa-sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:0 0 12px}
+.pa-sum .lbl{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pa-sum .v{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pa-sum .big{font-size:2.2rem;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.pa-sum .sm{font-size:.84rem;color:var(--muted)}
+.pa-sum .pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.pa-sum .pill{font-size:.76rem;border:1px solid var(--line-2);border-radius:999px;padding:2px 9px;color:var(--ink-2);background:var(--bg)}
+.pa-sum .pill.up{color:var(--up);border-color:var(--up);background:var(--up-soft)}.pa-sum .pill.down{color:var(--down);border-color:var(--down);background:var(--down-soft)}
+.pa-sum .hzrow{display:flex;flex-direction:column;gap:5px}
+.pa-sum .badges{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pa-sum .badge{font-size:.84rem;border-left:3px solid var(--accent);padding:2px 0 2px 9px;color:var(--ink-2)}
+.pa-sum .badge b{color:var(--ink)}
+.pa-t2{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:0 0 18px}
+.pa-t2>summary{cursor:pointer;padding:10px 16px;font-weight:600;font-size:.9rem;color:var(--accent-2)}
+.pa-t2 .in{padding:0 16px 14px}
+.pa-hchart{width:100%;max-width:640px;height:auto;display:block}
+.pa-hchart .grid{stroke:var(--line);stroke-width:1}
+.pa-hchart .ax{fill:var(--muted);font-size:11px;font-family:var(--f-mono)}
+.pa-hchart .pc{fill:var(--ink-2);font-size:11px;font-weight:600}
+.pa-hchart .b{fill:var(--line-2)}.pa-hchart .b.on{fill:var(--accent)}
+.pa-hchart .gl{fill:none;stroke:var(--warn-c);stroke-width:2}.pa-hchart .gd{fill:var(--warn-c)}
+.pa-t2 .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
+.pa-t2 .key.kb{background:var(--accent)}.pa-t2 .key.kl{background:var(--warn-c);height:3px;vertical-align:3px}
+.pa-t2 .t2links a{white-space:nowrap}
+@media (max-width:760px){
+  .pa-sum{grid-template-columns:1fr;padding:14px}
+  .pa-sum .big{font-size:1.9rem}
+  .pa-hz button{padding:6px 10px;min-height:36px}
+}
+/* calculator: now vs future + package readout */
+.pa-hzcalc{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.pa-hzcalc .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pa-hzcalc .split{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:4px 14px;font-size:.84rem;align-items:baseline}
+.pa-hzcalc .split .h{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pa-hzcalc .split .on{font-weight:700;color:var(--ink)}
+.pa-hzcalc .pkg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pa-hzcalc .pkg>div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.82rem}
+.pa-hzcalc .pkg .tag{font-weight:700}
+@media (max-width:760px){ .pa-hzcalc .pkg{grid-template-columns:1fr} .pa-hzcalc .split{font-size:.8rem;gap:4px 8px} }
