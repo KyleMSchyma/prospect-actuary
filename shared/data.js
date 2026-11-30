@@ -34,6 +34,8 @@
       if (!window.PALeague) need.push(loadScript(root+"shared/league.js"));
       if (!window.PAEngine) need.push(loadScript(root+"shared/engine.js"));
       if (!window.TV) need.push(loadScript(root+"trade-values/data/tv.js").catch(()=>null));
+      if (!window.TVT) need.push(loadScript(root+"trade-values/data/vt.js").catch(()=>null));      // veteran next-season tier odds (search rows)
+      if (!window.PAHorizon) need.push(loadScript(root+"shared/horizon.js").catch(()=>null));
       if (!window.TVAGE) need.push(loadScript(root+"trade-values/data/agetab.js").catch(()=>null));
       const [players, manifest, pre, post, mock, board] = await Promise.all([json(root+"data/players.json"), json(root+"data/manifest.json"),
         text(root+"pre-draft/data/pd_player_grades.csv"), text(root+"post-draft/data/pd_post_player_grades.csv"),

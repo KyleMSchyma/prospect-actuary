@@ -45,6 +45,8 @@
     const V = DB.values(p, S);
     if (V && V.kind==="nfl"){ const one = (lab, v, rk) => v < 50 ? `${lab} <span class="muted">below replacement</span>` : `${lab} <b class="num">${fmt(v)}</b>${rk?` <span class="muted">${rk}</span>`:""}`;
       rows.push(["Value", one("Dynasty", V.d, V.rd) + " &nbsp; " + one("Redraft", V.r, V.rr)]); }
+    const HZ = window.PAHorizon, vo = V && V.kind==="nfl" && HZ && HZ.vet ? HZ.vet(p.gsis, tvp && tvp.n, p.pos) : null;
+    if (vo) rows.push([`${HZ.vetSeason()} odds`, `<span class="pa-sodds">${HZ.bar(vo, p.pos)}<span class="muted small">${HZ.round100(vo).map((x,i)=>`${HZ.NAMES[i][0]} ${x}%`).join(" · ")}</span></span>`]);
     else if (V && V.kind==="prospect") rows.push(["Value", `Projected <b class="num">${fmt(V.d)}</b>${V.slot?` <span class="muted">≈ pick ${V.slot}</span>`:""}`]);
     else if (p.proj) rows.push(["Value", `<span class="muted">Priced through the 2027 rookie picks until he is drafted</span>`]);
     else if (p.cls && p.cls >= 2016) rows.push(["Value", `<span class="muted">Not in the trade values (retired, unsigned, or not valued yet)</span>`]);

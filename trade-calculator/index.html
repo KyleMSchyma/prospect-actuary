@@ -175,6 +175,7 @@ details.rost .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <footer style="border-top:1px solid var(--line);padding-top:16px;font-size:.85rem;color:var(--muted);max-width:72ch">Data: NFL weekly player stats, rosters, birth dates and draft picks from <a href="https://nflverse.com">nflverse</a> (via <a href="https://nflreadr.nflverse.com">nflreadr</a>), shared under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The calculator uses the same values as the <a href="../trade-values/">Trade Values</a> page, refreshed each week. Values and models by Prospect Actuary. Not affiliated with the NFL or any team.</footer>
 </div>
 <script src="../trade-values/data/tv.js"></script>
+<script src="../trade-values/data/vt.js"></script>
 <script src="../shared/league.js"></script>
 <script src="../shared/engine.js"></script>
 <script src="data/ta_fit.js"></script>
@@ -308,8 +309,8 @@ function render(){
 }
 // ---------- now vs future + package readout (UX spec M3, Kyle 2026-11-30) ----------
 // Win-Now / Balanced / Rebuild split the same dynasty values into rest of 2026 / everything / 2027-2031 (shared/horizon.js);
-// no discount rate changes and the verdict above stays on the full value. Tier odds exist only for 2027 picks (the prospect
-// each pick is priced as), so the package odds count picks only. Dynasty mode only.
+// no discount rate changes and the verdict above stays on the full value. Tier odds: 2027 picks = the prospect each pick is
+// priced as (best finish in years 1-3); NFL players = next season's finish (trade-values/data/vt.js, Football A117). Dynasty mode only.
 const HZ = window.PAHorizon;
 if (HZ) HZ.toggle($("hzT"), ()=>drawHz());
 function hzSplit(id){
@@ -319,6 +320,7 @@ function hzSplit(id){
 }
 function pickOdds(id){ if (!id.startsWith("k:")) return null; const pk = C.picks.find(p=>p.id===id);
   const pr = pk && D.picks && D.picks.pros[pk.src]; return pr && pr.P ? pr.P : null; }
+function plOdds(id){ if (!id.startsWith("p:") || !HZ.vet) return null; const pl = D.players[+id.slice(2)]; return pl ? HZ.vet(null, pl.n, pl.p) : null; }
 function drawHz(){
   const el = $("hzc"); if (!el || !HZ) return;
   if (MODE!=="d" || (!A.length && !B.length)) { el.hidden = true; return; }
@@ -337,15 +339,18 @@ function drawHz(){
     const tag = !(tot>0) ? ["No value yet", ""] : pickSh >= 0.5 ? ["Future pick variance", `${Math.round(100*pickSh)}% of this side is rookie picks`]
               : top >= 0.6 || xs.length===1 ? ["Consolidated stud", `${Math.round(100*top)}% of this side is one asset`]
               : ["Multi-asset depth", `the biggest piece is ${Math.round(100*top)}% of this side`];
-    const P = ids.map(pickOdds).filter(Boolean);
+    const P = ids.map(id=>{ const q = pickOdds(id); if (q) return {q, k:"pick", p:"WR", n:asset(id).name};
+      const v = plOdds(id); return v ? {q:v, k:"pl", p:asset(id).p, n:asset(id).name} : null; }).filter(Boolean);
     let odds = "";
-    if (P.length) { const ps = P.map(q=>q[0]+q[1]), one = 1 - ps.reduce((s,x)=>s*(1-x), 1), ex = ps.reduce((s,x)=>s+x, 0);
-      odds = `<br>2027 picks (${P.length}): <b>${Math.round(100*one)}%</b> chance at least one becomes Elite or Starter; expected <b>${ex.toFixed(1)}</b> Elite/Starter picks.` +
-        `<span style="display:flex;gap:6px;margin-top:4px">${P.map(q=>HZ.bar(q, "WR")).join("")}</span>`; }
+    if (P.length) { const ps = P.map(x=>x.q[0]+x.q[1]), one = 1 - ps.reduce((s,x)=>s*(1-x), 1), ex = ps.reduce((s,x)=>s+x, 0);
+      const np = P.filter(x=>x.k==="pl").length, nk = P.length - np;
+      const what = [np ? `${np} player${np>1?"s":""} (${HZ.vetSeason()} season)` : "", nk ? `${nk} 2027 pick${nk>1?"s":""} (years 1-3)` : ""].filter(Boolean).join(" + ");
+      odds = `<br>${what}: <b>${Math.round(100*one)}%</b> chance at least one is Elite or Starter; expected <b>${ex.toFixed(1)}</b> Elite/Starter assets.` +
+        `<span class="pa-podds">${P.map(x=>`<span title="${esc(x.n)}">${HZ.bar(x.q, x.p)}<span class="muted small">${esc(x.n.length>14 ? x.n.slice(0,13)+"…" : x.n)}</span></span>`).join("")}</span>`; }
     return `<div><b>${lab}:</b> <span class="tag">${tag[0]}</span><br><span class="muted">${tag[1]}</span>${odds}</div>`; };
   $("hzBody").innerHTML = `<div class="split"><span></span><span class="h">Win-Now<br>rest of 2026</span><span class="h">Rebuild<br>2027-2031</span><span class="h">Balanced<br>all</span>${row("You give", a, "--sideA")}${row("You get", b, "--sideB")}</div>${vline}` +
     `<div class="pkg">${pkg(A, "You give")}${pkg(B, "You get")}</div>` +
-    `<p class="note small muted" style="margin:0">Win-Now + Rebuild = Balanced. Tier odds (Elite / Starter / Flex / Bench = a top, second, third or no tier season in years 1-3) exist only for 2027 picks, so NFL players are not in the package odds. <a href="../guide/#tier-definitions">Tier definitions</a></p>`;
+    `<p class="note small muted" style="margin:0">Win-Now + Rebuild = Balanced. Tier odds: Elite / Starter / Flex / Bench = a top, second, third or no tier finish. For NFL players it is next season's finish; for 2027 picks, the best season in years 1-3, so the two are not the same window. The package chance treats assets as independent, so a QB and his own receiver look a little safer together than they are. <a href="../guide/#tier-definitions">Tier definitions</a></p>`;
 }
 // ---------- trade-type adjustment (shared/trade-adjust.js): a second, market-style read; our values and the verdict above are unchanged ----------
 function drawAdj(ta, tb){
