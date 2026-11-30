@@ -106,15 +106,18 @@ if (R.mock) facts.push(["2027 mock", R.mock.n_mocks!=null ? `Median pick ${R.moc
 if (age!=null) facts.push(["Age", f1(age) + (tvp ? "" : p.birth ? "" : " (est.)")]);
 if (R.pre && R.pre.recruit_stars) facts.push(["Recruiting", `${R.pre.recruit_stars}-star`]);
 if (R.pre && R.pre.yrs_out_of_hs!=null) facts.push(["Years out of HS", R.pre.yrs_out_of_hs]);
-const acts = [`<a class="btn" href="../compare/?ids=${encodeURIComponent(p.id)}${amp}">Compare</a>`];
+// + Compare / + Trade put him in the workbench tray at the bottom of every page (shared/workbench.js, UX spec M1)
+const wbBtn = (kind, lab, cls) => `<button type="button" class="btn${cls||""}" data-wb="${kind}" data-t="${esc(p.keys.tv||"")}" data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-p="${esc(p.pos)}">${lab}</button>`;
+const acts = [wbBtn("cmp", "+ Compare")];
 if (R.pre || R.post) acts.push(`<a class="btn" href="../${R.post && !p.proj ? "post" : "pre"}-draft/?q=${encodeURIComponent(p.name)}&pos=${p.pos}">Prospect board</a>`);
-if (R.tv!=null) acts.push(`<a class="btn" href="../trade-values/?q=${encodeURIComponent(p.name)}${amp}">Actuarial Trade Values</a>`, `<a class="btn primary" href="../trade-calculator/?mode=dynasty&get=${encodeURIComponent(p.keys.tv)}${amp}">+ Add to trade</a>`);
+if (R.tv!=null) acts.push(`<a class="btn" href="../trade-values/?q=${encodeURIComponent(p.name)}${amp}">Actuarial Trade Values</a>`, wbBtn("trade", "+ Trade", " primary"));
 let html = `<header class="ph"><div class="page-head"><div class="eyebrow">Player profile · ${p.pos}${p.proj ? " · 2027 prospect" : ""}</div><h1>${esc(p.name)}</h1>
   <div class="facts">${facts.map(([k,v])=>`<span><b>${k}</b>${esc(v)}</span>`).join("")}</div></div><div class="acts">${acts.join("")}</div></header>
   <div class="datastrip" id="ds"></div>
   <p class="note" style="font-size:.86rem">Two different measurements on this page: a <b>prospect grade</b> ranks his expected outcome and risk within his position; <b>value</b> is what he is worth as a fantasy asset in your league. A high grade does not mean a high value, and the reverse.</p>
   <div class="cols"><div style="display:flex;flex-direction:column;gap:18px;min-width:0" id="left"></div><div style="display:flex;flex-direction:column;gap:18px;min-width:0" id="right"></div></div>`;
 $("main").innerHTML = html;
+if (window.PAWork) window.PAWork.mark();
 const ds = [];
 if (DB.D) ds.push(`Values: <b>${esc(DB.D.asof)}</b>`);
 ds.push(`League: <b>${esc(L.short(S))}</b> <a href="../trade-values/?open=league">change</a>`);

@@ -74,7 +74,7 @@
       `<div class="main">${SECTIONS.map(([id,l,p])=>`<a href="${root}${p}"${id===sec?' aria-current="true"':""}>${l}</a>`).join("")}</div>` +
       `<div class="right">` +
         `<div class="pa-search" id="paSearch"><span class="ico">${searchIco}</span><input type="search" id="paQ" placeholder="Search players, prospects, or rookie picks…" aria-label="Search players, prospects, or rookie picks" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="paRes" aria-autocomplete="list"><div class="pa-results" id="paRes" role="listbox" hidden></div></div>` +
-        `<button type="button" class="srchbtn" id="paSearchBtn" aria-label="Search players, prospects, or rookie picks" title="Search (press /)">${searchIco}<span>Search</span><kbd>/</kbd></button>` +
+        `<button type="button" class="srchbtn" id="paSearchBtn" aria-label="Search players, prospects, or rookie picks" title="Search (press / or Ctrl+K)">${searchIco}<span>Search</span><kbd>/</kbd></button>` +
         badge +
         `<button type="button" class="iconbtn" id="paMenuBtn" aria-label="Menu" aria-expanded="false" aria-controls="paDrawer"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>` +
       `</div>` +
@@ -86,6 +86,36 @@
   old.remove();
   document.body.insertBefore(top, document.body.firstChild);
 
+  // ---------- quick league bar + data freshness (UX spec M1, Kyle 2026-11-30) ----------
+  // One slim line under the menu with the four settings people change most (superflex, PPR, TE premium, teams) and the date
+  // of the data. It changes the SAME saved league as the full panel (shared/league.js, "pa-tv-league", ?league=), then
+  // reloads, like the panel's Apply, so every value on the page comes from one engine call. "More settings" opens the full
+  // panel (lineup, passing TD, first-down bonus, saved leagues). Not shown on fixed-league pages (Market Check) or Research.
+  const QB_OPTS = [["sf","Format",[[0,"1QB"],[1,"Superflex"]]],["ppr","Scoring",[[0.5,"0.5 PPR"],[1,"PPR"]]],["tep","TE premium",[[0,"No TEP"],[0.5,"TEP +0.5"],[1,"TEP +1.0"]]],["teams","Teams",[[8,"8T"],[10,"10T"],[12,"12T"],[14,"14T"]]]];
+  const showQuick = !FIXED && sec !== "research";
+  const qbar = document.createElement("div"); qbar.className = "pa-qbar"; qbar.setAttribute("role", "region"); qbar.setAttribute("aria-label", "Your league");
+  qbar.innerHTML = `<div class="in">${showQuick ? `<span class="t">Your league</span>` + QB_OPTS.map(([k,l,os])=>`<div class="seg" role="group" aria-label="${l}" data-k="${k}">${os.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join("")}</div>`).join("") +
+    `<button type="button" class="more" id="paQbMore">More settings</button>` : ""}<span class="fresh" id="paFresh" hidden></span></div>`;
+  top.after(qbar);
+  function markQuick(){ if (!showQuick) return; let S = null;
+    if (window.PALeague) S = window.PALeague.load();
+    else { let s = null; try { s = qs.get("league") || localStorage.getItem("pa-tv-league"); } catch(e){}
+      const a = String(s || "").split("_").map(Number); S = a.length >= 9 && !a.some(isNaN) ? {teams:a[0], ppr:a[1], tep:a[2], sf:a[4]} : {teams:12, ppr:1, tep:0, sf:1}; }
+    qbar.querySelectorAll(".seg").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", Number(b.dataset.v)===S[g.dataset.k] ? "true" : "false"))); }
+  if (showQuick) {
+    qbar.addEventListener("click", async e=>{
+      if (e.target.closest("#paQbMore")) { lgClick(); return; }
+      const b = e.target.closest(".seg button"); if (!b || b.getAttribute("aria-pressed")==="true") return;
+      await needLeague(); const L = window.PALeague, S = L.load(); S[b.parentNode.dataset.k] = Number(b.dataset.v);
+      L.save(S, {url:true}); try { window.dispatchEvent(new CustomEvent("pa:state-change", {detail:{key:"league", state:S}})); } catch(err){}
+      qbar.classList.add("busy"); location.reload(); }); }
+  // "Updated 2026-11-24 · Week 11", from data/manifest.json (rebuilt by the player-ids workflow whenever tv.js is published)
+  fetch(root + "data/manifest.json").then(r=>r.ok ? r.json() : null).then(m=>{
+    const a = m && m.values && m.values.asof || "", wk = (a.match(/week (\d+)/i) || [])[1], dm = a.match(/Updated ([A-Za-z]+ \d{1,2}, \d{4})/);
+    const d = dm ? new Date(dm[1] + " 12:00") : null, iso = d && !isNaN(d) ? d.toISOString().slice(0,10) : (m && m.built ? m.built.slice(0,10) : "");
+    if (!iso) return; const f = document.getElementById("paFresh");
+    f.innerHTML = `<a href="${root}research/#data-status" title="${a.replace(/"/g,"&quot;")}">Updated ${iso}${wk ? ` · Week ${wk}` : ""}</a>`; f.hidden = false; }).catch(()=>{});
+
   const menuBtn = document.getElementById("paMenuBtn"), drawer = document.getElementById("paDrawer");
   // ---------- league badge ----------
   function leagueShort(){
@@ -95,7 +125,7 @@
     const [teams, ppr, tep, , sf] = a, fd = a.slice(9).some(x=>x>0);
     return `${teams}-team · ${sf ? "superflex" : "1QB"} · ${ppr===1 ? "PPR" : "0.5 PPR"}${tep ? " · TE+" + tep : ""}${fd ? " · 1D bonus" : ""}`;
   }
-  function update(){ const t = leagueShort(); if (FIXED) { const b2 = document.getElementById("paLg2"); if (b2) b2.textContent = t; return; } const b = document.querySelector("#paLg b"); if (b) b.textContent = t; const b2 = document.getElementById("paLg2"); if (b2) b2.textContent = t; }
+  function update(){ markQuick(); const t = leagueShort(); if (FIXED) { const b2 = document.getElementById("paLg2"); if (b2) b2.textContent = t; return; } const b = document.querySelector("#paLg b"); if (b) b.textContent = t; const b2 = document.getElementById("paLg2"); if (b2) b2.textContent = t; }
   function openLeague(scroll){
     const d = document.getElementById("lgWrap"); if (!d) return;
     d.open = true; if (scroll) d.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
@@ -128,7 +158,7 @@
   if (!FIXED) document.getElementById("paLg").addEventListener("click", lgClick);
   document.getElementById("paLgM").addEventListener("click", lgClick);
   document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !pop.hidden) closePop(); });
-  document.addEventListener("mousedown", e=>{ if (!pop.hidden && !pop.contains(e.target) && !e.target.closest("#paLg,#paLgM")) closePop(); });
+  document.addEventListener("mousedown", e=>{ if (!pop.hidden && !pop.contains(e.target) && !e.target.closest("#paLg,#paLgM,#paQbMore")) closePop(); });
   update();
 
   // ---------- phone menu and search toggle ----------
@@ -142,7 +172,9 @@
   document.getElementById("paSearchBtn").addEventListener("click", openSearch);
   document.getElementById("paQ").addEventListener("blur", ()=>setTimeout(()=>{ if (document.activeElement !== document.getElementById("paQ")) top.classList.remove("searching"); }, 200));
   // "/" jumps to search
-  document.addEventListener("keydown", e=>{ if (e.key==="/" && !/input|textarea|select/i.test((document.activeElement||{}).tagName||"")) { e.preventDefault(); openSearch(); }
+  // Ctrl+K / Cmd+K opens search from anywhere, even inside a text box (UX spec M1)
+  document.addEventListener("keydown", e=>{ if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase()==="k") { e.preventDefault(); openSearch(); return; }
+    if (e.key==="/" && !/input|textarea|select/i.test((document.activeElement||{}).tagName||"")) { e.preventDefault(); openSearch(); }
     if (e.key==="Escape" && top.classList.contains("searching")) top.classList.remove("searching"); });
 
   // ---------- site search: shared/search.js, loaded now (it fetches its data only when someone types) ----------
@@ -154,6 +186,8 @@
 
   // ---------- phone layout: shared/mobile.js (bottom bar, cards, sheets). It changes nothing above 760px wide. ----------
   if (!window.PAMobile) { const m = document.createElement("script"); m.src = root + "shared/mobile.js"; document.head.appendChild(m); }
+  // ---------- workbench: shared/workbench.js (the trade / compare tray at the bottom of every page) ----------
+  if (!window.PAWork) { const w = document.createElement("script"); w.src = root + "shared/workbench.js"; document.head.appendChild(w); }
 })();
 
 /* ---------- Credit and license (2026-11-26, Kyle: "open source it, I just want credit") ----------
