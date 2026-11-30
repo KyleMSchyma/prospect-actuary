@@ -560,3 +560,5 @@ body.pa-wb-on{padding-bottom:var(--wb-h,0px)}
 .pa-sodds{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pa-podds{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}
 .pa-podds>span{display:inline-flex;flex-direction:column;gap:2px;min-width:64px}
+/* search filters (UX spec M2) */
+.pa-fl{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}

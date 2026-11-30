@@ -22,6 +22,45 @@
     if (!READY) READY = (window.PAData ? Promise.resolve() : loadScript(root+"shared/data.js")).then(()=>window.PAData.load(root));
     return READY;
   }
+  // ---- query filters (UX spec M2, Kyle 2026-11-29): words that filter instead of matching names ----
+  //   qb / rb / wr / te (or plural) · age < 24, under 24, age > 28, over 28 · 2027 (or any class year) · risers / fallers
+  //   (this week's biggest dynasty moves, data/movers.csv). Filters alone list the top matches by dynasty value in your league.
+  function parseQ(q){
+    let s = " " + String(q).toLowerCase() + " "; const f = {};
+    s = s.replace(/\b(qb|rb|wr|te)s?\b/g, (m, x)=>{ f.pos = x.toUpperCase(); return " "; });
+    s = s.replace(/\b(?:age\s*)?(?:<=?|under|below|younger than)\s*(\d{2})\b/g, (m, a)=>{ f.ageMax = +a; return " "; });
+    s = s.replace(/\b(?:age\s*)?(?:>=?|over|above|older than)\s*(\d{2})\b/g, (m, a)=>{ f.ageMin = +a; return " "; });
+    s = s.replace(/(^|\s)(?:age\s*)?([<>])\s*(\d{2})(?=\s)/g, (m, sp, op, a)=>{ if (op==="<") f.ageMax = +a; else f.ageMin = +a; return " "; });
+    s = s.replace(/\b(20(?:1\d|2\d))(?:\s*class)?\b/g, (m, y)=>{ f.cls = +y; return " "; });
+    s = s.replace(/\b(risers?|fallers?)\b/g, (m, x)=>{ f.move = x[0]==="r" ? "up" : "down"; return " "; });
+    return {rest: s.trim(), f, any: Object.keys(f).length > 0};
+  }
+  const ageOf = p => { if (!p.birth) return null; const t = Date.parse(p.birth); return isNaN(t) ? null : (Date.now() - t) / 3.15576e10; };
+  let MOVERS = null;
+  function movers(root){ if (!MOVERS) MOVERS = fetch(root+"data/movers.csv").then(r=>r.ok?r.text():"").then(t=>{ const m = {};
+      (t ? parseCSV(t) : []).filter(r=>r.sheet==="dynasty" && r.value_change!=null).forEach(r=>m[r.player_id] = +r.value_change); return m; }).catch(()=>({}));
+    return MOVERS; }
+  function filtered(DB, Q, S, mv){
+    const f = Q.f, C = DB.E ? DB.E.compute(S) : null;
+    const val = p => { const r = DB.rows(p); if (C && r.tv!=null) return C.d[r.tv] || 0;
+      if (p.proj && r.board && r.board.p_any!=null && DB.E) return DB.E.prospectValue(S, p.pos, [r.board.p_top, r.board.p_top2, r.board.p_any], r.board.age) || 0; return 0; };
+    const words = Q.rest ? norm(Q.rest).split(" ").filter(Boolean) : [];
+    let out = DB.players.filter(p=>{
+      if (f.pos && p.pos!==f.pos) return false;
+      if (f.cls && p.cls!==f.cls) return false;
+      if (f.ageMax!=null || f.ageMin!=null) { let a = ageOf(p); if (a==null) { const r = DB.rows(p); a = r.board && r.board.age!=null ? +r.board.age : null; } if (a==null || (f.ageMax!=null && a >= f.ageMax) || (f.ageMin!=null && a < f.ageMin)) return false; }
+      if (f.move) { const d = mv[p.id]; if (d==null || (f.move==="up" ? d <= 0 : d >= 0)) return false; }
+      if (words.length && !words.every(w=>p.w.some(x=>x.startsWith(w)) || (p.college && norm(p.college).includes(w)) || (p.team && p.team.toLowerCase()===w))) return false;
+      if (!f.cls && !f.move && !DB.rows(p).tv && !p.proj) return false;     // filters without a class: current players and 2027 prospects
+      return true; });
+    if (f.move) out.sort((a,b)=> f.move==="up" ? mv[b.id]-mv[a.id] : mv[a.id]-mv[b.id]);
+    else { out = out.map(p=>({p, v:val(p)})).sort((a,b)=>b.v-a.v).map(x=>x.p); }
+    return out.slice(0, 8);
+  }
+  function fdesc(f){ const b = [];
+    if (f.pos) b.push(f.pos); if (f.ageMax!=null) b.push(`age under ${f.ageMax}`); if (f.ageMin!=null) b.push(`age ${f.ageMin}+`);
+    if (f.cls) b.push(`${f.cls} class`); if (f.move) b.push(f.move==="up" ? "this week's risers" : "this week's fallers");
+    return b.join(" · "); }
   function match(DB, q){
     const t = norm(q); if (!t) return [];
     const words = t.split(" ");
@@ -46,6 +85,9 @@
     if (V && V.kind==="nfl"){ const one = (lab, v, rk) => v < 50 ? `${lab} <span class="muted">below replacement</span>` : `${lab} <b class="num">${fmt(v)}</b>${rk?` <span class="muted">${rk}</span>`:""}`;
       rows.push(["Value", one("Dynasty", V.d, V.rd) + " &nbsp; " + one("Redraft", V.r, V.rr)]); }
     const HZ = window.PAHorizon, vo = V && V.kind==="nfl" && HZ && HZ.vet ? HZ.vet(p.gsis, tvp && tvp.n, p.pos) : null;
+    const pr = !vo && HZ && (p.proj || (p.cls && p.cls >= 2026)) ? (p.proj && R.board ? R.board : (R.post || R.mock || R.pre)) : null;
+    const po = pr ? HZ.fromCum(pr.p_top, pr.p_top2, pr.p_any) : null;
+    if (po) rows.push(["Years 1-3", `<span class="pa-sodds">${HZ.bar(po, p.pos)}<span class="muted small">${HZ.round100(po).map((x,i)=>`${HZ.NAMES[i][0]} ${x}%`).join(" · ")}</span></span>`]);
     if (vo) rows.push([`${HZ.vetSeason()} odds`, `<span class="pa-sodds">${HZ.bar(vo, p.pos)}<span class="muted small">${HZ.round100(vo).map((x,i)=>`${HZ.NAMES[i][0]} ${x}%`).join(" · ")}</span></span>`]);
     else if (V && V.kind==="prospect") rows.push(["Value", `Projected <b class="num">${fmt(V.d)}</b>${V.slot?` <span class="muted">≈ pick ${V.slot}</span>`:""}`]);
     else if (p.proj) rows.push(["Value", `<span class="muted">Priced through the 2027 rookie picks until he is drafted</span>`]);
@@ -101,10 +143,14 @@
         box.innerHTML = items.length ? items.map((a,j)=>`<div class="pa-res" role="option" id="${input.id}O${j}" data-j="${j}" aria-selected="${j===0}"><div class="top"><span class="nm">${esc(a.n)}</span>${posb(a.p)}<span class="meta">${esc(a.tm||"")}</span><span class="num" style="margin-left:auto">${fmt(a.v)}</span></div></div>`).join("")
           : `<div class="none">No player or 2027 pick matches.</div>`;
       } else {
-        const S = window.PALeague.load(); items = match(DB, q);
+        const S = window.PALeague.load(), Q = parseQ(q);
+        let fl = "";
+        if (mode==="site" && Q.any) { const mv = Q.f.move ? await movers(root) : {}; if (my!==seq) return;
+          items = filtered(DB, Q, S, mv); fl = `<div class="hint pa-fl"><b>Filters:</b> ${esc(fdesc(Q.f))}${Q.f.move ? " (dynasty, reference league)" : " · top by dynasty value in your league"}. Try: <i>wr age &lt; 24</i>, <i>2027 rb</i>, <i>risers</i>.</div>`; }
+        else items = match(DB, q);
         if (mode==="site") { const pk = pickRows(DB, q, S, root); items = (pk.length && /\d\.\d/.test(q) ? pk.concat(items) : items.concat(pk)).slice(0, 9); }
-        box.innerHTML = items.length ? items.map((p,j)=>p.pick ? pickCard(p, j) : card(DB, p, S, root, mode, j)).join("") + (mode==="site" ? `<div class="hint">Grade = rank within position. Value = worth in your league (${esc(window.PALeague.short(S))}), 100,000-point scale.</div>` : "")
-          : `<div class="none">No player, prospect or rookie pick matches “${esc(q)}”.</div>`;
+        box.innerHTML = items.length ? fl + items.map((p,j)=>p.pick ? pickCard(p, j) : card(DB, p, S, root, mode, j)).join("") + (mode==="site" ? `<div class="hint">Grade = rank within position. Value = worth in your league (${esc(window.PALeague.short(S))}), 100,000-point scale.</div>` : "")
+          : fl + `<div class="none">No player, prospect or rookie pick matches “${esc(q)}”.</div>`;
       }
       sel = 0; box.hidden = false; input.setAttribute("aria-expanded","true"); mark(); if (window.PAWork) window.PAWork.mark(box);
     }
