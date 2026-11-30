@@ -66,6 +66,7 @@
 <script src="../shared/engine.js"></script>
 <script src="../shared/data.js"></script>
 <script src="../shared/teams.js"></script>
+<script src="../shared/horizon.js"></script>
 <script>
 (async function(){
 const $ = id => document.getElementById(id), L = window.PALeague, POS = ["QB","RB","WR","TE"];
@@ -115,6 +116,7 @@ let html = `<header class="ph"><div class="page-head"><div class="eyebrow">Playe
   <div class="facts">${facts.map(([k,v])=>`<span><b>${k}</b>${esc(v)}</span>`).join("")}</div></div><div class="acts">${acts.join("")}</div></header>
   <div class="datastrip" id="ds"></div>
   <p class="note" style="font-size:.86rem">Two different measurements on this page: a <b>prospect grade</b> ranks his expected outcome and risk within his position; <b>value</b> is what he is worth as a fantasy asset in your league. A high grade does not mean a high value, and the reverse.</p>
+  <div id="sumWrap"></div>
   <div class="cols"><div style="display:flex;flex-direction:column;gap:18px;min-width:0" id="left"></div><div style="display:flex;flex-direction:column;gap:18px;min-width:0" id="right"></div></div>`;
 $("main").innerHTML = html;
 if (window.PAWork) window.PAWork.mark();
@@ -269,6 +271,7 @@ if (V && V.kind==="nfl") {
   sec("right", "Dynasty valuation", "", `<p class="small muted">He is not in the current trade values (retired, unsigned, or not valued yet).</p>`);
 }
 
+let MKT = null;   // our rank minus market rank, for the summary card
 // ---------- market ----------
 if (V && V.kind==="nfl" && window.DD) {
   const MS = {teams:12, ppr:0.5, tep:0, ptd:4, sf:1, rb:2, wr:3, te:1, flex:0, fdQB:0, fdRB:0, fdWR:0, fdTE:0};
@@ -281,13 +284,100 @@ if (V && V.kind==="nfl" && window.DD) {
   const t = dd[inv[k1]||k1] || dd[keyRaw(p.name, p.pos)];
   let b;
   if (!me && !t) b = `<p class="small muted">Neither we nor the market rank him at these settings.</p>`;
-  else { const gap = me && t ? t.ro - me.r : null;
+  else { const gap = me && t ? t.ro - me.r : null; MKT = gap;
     b = `<div class="kv"><div class="stat"><span class="lbl">Our rank</span><span class="big">${me?"#"+me.r:"–"}</span><span class="sm">${me?me.rp:"not ranked"}</span></div>
       <div class="stat"><span class="lbl">Dynasty Daddy</span><span class="big">${t?"#"+t.ro:"–"}</span><span class="sm">${t?t.rp:"not ranked"}</span></div>
       <div class="stat"><span class="lbl">Gap</span><span class="big ${gap>0?"up":gap<0?"down":""}">${gap==null?"–":(gap>0?"+":"")+gap}</span><span class="sm">${gap==null?"":gap>0?"we rank him higher":gap<0?"the market ranks him higher":"same rank"}</span></div></div>`; }
   b += `<p class="note">Fixed settings for a fair comparison: 12 teams, superflex, 0.5 PPR, 4-pt passing TD, 2 RB / 3 WR / 1 TE, no flex, matching Dynasty Daddy's superflex values (snapshot ${esc(window.DD.asof||"")}). This is not customized to your league. A disagreement is not by itself a reason to buy or sell. <a href="../value-research/">Full market check →</a></p>`;
   sec("right", "Market comparison", "Ours vs Dynasty Daddy, ranks", b);
 }
+// ---------- Tier 1 summary card + Tier 2 actuarial drawer (UX spec M3, Kyle 2026-11-30) ----------
+// Presentation of numbers already on this page; nothing new is modelled. Win-Now / Balanced / Rebuild = rest of 2026 /
+// full dynasty / 2027-2031 parts of the same value (shared/horizon.js), never a different discount rate.
+(function(){
+  const HZ = window.PAHorizon, box = $("sumWrap"); if (!HZ || !box || !V) return;
+  const nfl = V.kind==="nfl" && V.row, useBoard = p.proj && R.board && R.board.p_any!=null, pr = useBoard ? R.board : (R.post || R.mock || R.pre);
+  // tier odds only where they are a current forecast: 2027 prospects and the newest drafted class (years 1-3 still ahead)
+  const curCls = p.proj || (p.cls && p.cls >= 2026);
+  const odds = curCls && pr ? HZ.fromCum(pr.p_top, pr.p_top2, pr.p_any) : null;
+  const oddsSrc = !odds ? "" : useBoard ? (V.src || "board model") : R.post ? "post-draft model" : R.mock ? "post-draft model with his mock pick" : "pre-draft model";
+  if (!nfl && V.kind!=="prospect") return;
+  const S2 = nfl ? HZ.split(V.row, V.C) : {now:0, fut:V.d, all:V.d};
+  const parts = nfl && V.row.parts ? V.row.parts : null, f = nfl && V.row.raw>0 ? V.row.v/V.row.raw : 0;
+  const pv = parts ? parts.map(x=>({y:x.y, v:x.v*f, g:x.g, ppg:x.ppg})) : null, tot = pv ? pv.reduce((s,x)=>s+x.v,0) : 0;
+  const badges = [];
+  if (pv && tot > 0) { const sh = (pv[0].v + (pv[1] ? pv[1].v : 0))/tot, k = Math.round(100*sh);
+    badges.push(sh >= 0.60 ? ["Front-loaded", `${k}% of his value is in the rest of 2026 and 2027`]
+              : sh >= 0.42 ? ["Balanced horizon", `${k}% in the rest of 2026 and 2027, ${100-k}% in 2028-2031`]
+              : ["Long-tail asset", `${100-k}% of his value is in 2028-2031`]); }
+  else if (V.kind==="prospect") badges.push(["All future value", "no NFL games yet: everything is 2027 and later"]);
+  if (nfl && V.row.s30!=null) badges.push(["Survival", `${Math.round(100*V.row.s30)}% chance he is still playing in 2030`]);
+  const mk = MKT==null ? "" : MKT===0 ? `<span class="pill">Same rank as the market</span>` :
+    `<span class="pill ${MKT>0?"up":"down"}" title="Our dynasty rank vs Dynasty Daddy, fixed 12-team superflex 0.5 PPR league">${MKT>0?"+":""}${MKT} ranks vs market</span>`;
+  box.innerHTML = `<section class="pa-sum" aria-label="Summary"><div class="l">
+      <div class="lbl" id="sumLbl"></div><div class="v"><span class="big num" id="sumV" data-pa-value></span><span class="sm" id="sumSm"></span></div>
+      <div class="pills"><span id="sumWk"></span>${mk}</div>
+      ${nfl ? `<div class="hzrow"><div id="sumHz"></div><span class="small muted" id="sumHzD"></span></div>` : ""}
+    </div><div class="r">
+      ${odds ? `<div class="small"><b>Chances, not verdicts:</b> <span class="muted">fantasy tier in years 1-3 (${esc(oddsSrc)})</span></div>${HZ.bar(odds, p.pos, {big:true})}` : ""}
+      <div class="badges">${badges.map(([t,d])=>`<span class="badge"><b>${t}</b> ${esc(d)}</span>`).join("")}</div>
+    </div></section>
+    <details class="pa-t2" id="t2"><summary>See actuarial breakdown</summary><div class="in" id="t2in"></div></details>`;
+  function draw(){
+    const h = nfl ? HZ.load() : "balanced", v = HZ.pick(S2, h);
+    $("sumLbl").textContent = nfl ? `Dynasty value · ${HZ.label(h)}` : "Projected dynasty value";
+    $("sumV").textContent = nfl && v < 50 ? "below repl." : fmt(v);
+    $("sumSm").textContent = nfl ? (h==="balanced" ? (V.row.r ? `#${V.row.r} overall · ${V.row.rp}` : "") : `of ${fmt(S2.all)} in all`) : (V.slot ? `about the value of 2027 pick ${V.slot}` : "");
+    if (nfl) $("sumHzD").textContent = h==="win_now" ? "Rest of 2026 only. Win-Now + Rebuild = Balanced." : h==="rebuild" ? "2027-2031 only. Win-Now + Rebuild = Balanced." : `Rest of 2026 ${fmt(S2.now)} + 2027-2031 ${fmt(S2.fut)}`;
+    if (pv) drawChart(h);
+  }
+  // Tier 2: one bar per season (its share of his value) and a line for expected games that season
+  function drawChart(h){
+    const W = 560, Hh = 220, pl = 44, pr2 = 40, pt = 28, pb = 34, n = pv.length, bw = (W-pl-pr2)/n, mx = Math.max(...pv.map(x=>x.v), 1);
+    const y = v => pt + (Hh-pt-pb)*(1 - v/mx), yg = g => pt + (Hh-pt-pb)*(1 - g/17);
+    const on = x => h==="balanced" || (h==="win_now" ? x.y===0 : x.y>0);
+    let g = `<svg viewBox="0 0 ${W} ${Hh}" class="pa-hchart" role="img" aria-label="Value by season and expected games">`;
+    [0, 0.5, 1].forEach(t=>{ const yy = y(mx*t); g += `<line x1="${pl}" x2="${W-pr2}" y1="${yy}" y2="${yy}" class="grid"/><text x="${pl-6}" y="${yy+4}" class="ax" text-anchor="end">${mx*t >= 1000 ? Math.round(mx*t/1000)+"k" : Math.round(mx*t)}</text>`; });
+    [0, 8, 17].forEach(t=>{ g += `<text x="${W-pr2+6}" y="${yg(t)+4}" class="ax">${t}</text>`; });
+    pv.forEach((x,k)=>{ const x0 = pl + k*bw + bw*0.18, w = bw*0.64, yy = y(x.v);
+      g += `<rect x="${x0}" y="${yy}" width="${w}" height="${Math.max(0, Hh-pb-yy)}" rx="3" class="${on(x)?"b on":"b"}"><title>${x.y===0?"Rest of 2026":2026+x.y}: ${fmt(x.v)} (${Math.round(100*x.v/tot)}% of his value), ${f1(x.g)} expected games, ${f1(x.ppg)} projected PPG</title></rect>` +
+           `<text x="${x0+w/2}" y="${yy-5}" class="pc" text-anchor="middle">${Math.round(100*x.v/tot)}%</text>` +
+           `<text x="${x0+w/2}" y="${Hh-pb+15}" class="ax" text-anchor="middle">${x.y===0?"2026*":2026+x.y}</text>`; });
+    g += `<polyline class="gl" points="${pv.map((x,k)=>`${pl+k*bw+bw/2},${yg(x.g)}`).join(" ")}"/>` + pv.map((x,k)=>`<circle cx="${pl+k*bw+bw/2}" cy="${yg(x.g)}" r="3.5" class="gd"/>`).join("");
+    g += `<text x="${W-pr2+2}" y="${pt-12}" class="ax">games</text></svg>`;
+    $("t2in").innerHTML = `<div class="small" style="margin-bottom:4px"><span class="key kb"></span> Share of his dynasty value from each season <span class="key kl"></span> Expected games that season (right scale)</div>${g}
+      <p class="note">*Rest of 2026. Each season's bar already weighs his projected points over your league's replacement player by the chance he is still playing and healthy, and by how far away the season is (the same dynasty value as the tables). Expected games fall with age because the chance of still playing falls.${V.row.s30!=null ? ` Chance he is still playing in 2030: ${Math.round(100*V.row.s30)}%.` : ""}${V.row.cppg!=null ? ` Credible PPG now: ${f1(V.row.cppg)} (a blend of this season and his history; it trusts this season more as games add up).` : ""}</p>
+      ${links()}`;
+  }
+  function links(){ return `<p class="small t2links"><a href="#" data-goto="comparabl">Comparables on this page ↓</a> · <a href="../guide/#points-over-replacement">Points over replacement</a> · <a href="../guide/#credibility">Credibility</a> · <a href="../guide/#survival-aging">Aging and survival</a> · <a href="../guide/#present-value">How seasons add up</a> · <a href="../guide/#tier-definitions">Tier definitions</a> →</p>`; }
+  if (!pv) { const T = TIER[p.pos], r = odds ? HZ.round100(odds) : null;
+    $("t2in").innerHTML = (r ? `<div class="tablebox"><table><thead><tr><th>Outcome</th><th>Means</th><th class="r">Chance</th></tr></thead><tbody>` +
+      HZ.NAMES.map((n,i)=>`<tr><td>${n}</td><td>${i<3 ? `at least one top-${T[i]} ${p.pos} season in years 1-3` : `no top-${T[2]} ${p.pos} season in years 1-3`}</td><td class="r num">${r[i]}%</td></tr>`).join("") + `</tbody></table></div>` : "") +
+      `<p class="note">Rookie values are priced like 2027 picks: each tier's chance times what past players in that tier scored over their first seasons, above your league's replacement level, adjusted for age. All of it is future value, so there is no Win-Now part.</p>` + links(); }
+  if (nfl) HZ.toggle($("sumHz"), draw);
+  draw();
+  // Tier 2 open by default on desktop, closed on phones; the choice is remembered ("pa_tier2_open")
+  const t2 = $("t2"); let o = null; try { o = localStorage.getItem("pa_tier2_open"); } catch(e){}
+  t2.open = o==null ? !matchMedia("(max-width:760px)").matches : o==="1";
+  t2.addEventListener("toggle", ()=>{ try { localStorage.setItem("pa_tier2_open", t2.open ? "1" : "0"); } catch(e){} });
+  box.addEventListener("click", e=>{ const a = e.target.closest("[data-goto]"); if (!a) return; e.preventDefault();
+    const s = [...document.querySelectorAll("#main .sec")].find(x=>/comparabl/i.test((x.querySelector("h2")||{}).textContent||""));
+    if (s) { s.classList.remove("m-shut"); s.scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); } else a.textContent = "No comparables for this player"; });
+  // weekly change: the reference league's weekly snapshots (12-team SF full PPR, no flex), so it is labelled as such.
+  // data/movers.csv (this week's biggest moves) first; otherwise data/history (loaded when the browser is idle).
+  const wk = (d, src) => { if (d==null || Math.abs(d) < 50) return; $("sumWk").innerHTML = `<span class="pill ${d>0?"up":"down"}" title="Change in dynasty value since last week's snapshot, in the reference league (12 teams, superflex, full PPR, no flex). ${esc(src)}">${d>0?"+":"−"}${fmt(Math.abs(d))} this week</span>`; };
+  if (nfl) fetch("../data/movers.csv").then(r=>r.ok?r.text():"").then(t=>{
+    const m = t ? PAData.parseCSV(t).find(x=>x.player_id===p.id && x.sheet==="dynasty") : null;
+    if (m) { wk(+m.value_change, m.compared_with||""); return; }
+    const idle = window.requestIdleCallback || (fn=>setTimeout(fn, 1200));
+    idle(()=>Promise.all([fetch("../data/history/values.json").then(r=>r.ok?r.json():null), fetch("../data/history/index.json").then(r=>r.ok?r.json():null)]).then(([hv, hi])=>{
+      if (!hv || !hi) return; const last = hi.snapshots.length - 1;
+      const me = hv.players.find(x=>x.id===p.id || (p.gsis && x.g===p.gsis)); if (!me) return;
+      const a = me.s.find(r=>r[0]===last), b = me.s.find(r=>r[0]===last-1);
+      if (a && b && a[1]!=null && b[1]!=null) wk(a[1]-b[1], `${hi.snapshots[last-1].date} to ${hi.snapshots[last].date}`); }).catch(()=>{}));
+  }).catch(()=>{});
+})();
+
 // ---------- NFL production and usage, and NFL career comparables (data/production.json, built from nflverse by scripts/build_production.py) ----------
 if (!p.proj && p.gsis) {
   const prodBox = sec("right", "NFL production and usage", "Regular season, nflverse stats", `<p class="small muted">Loading NFL stats…</p>`);
