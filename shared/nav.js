@@ -89,7 +89,8 @@
   // ---------- quick league bar + data freshness (UX spec M1, Kyle 2026-11-30) ----------
   // One slim line under the menu with the four settings people change most (superflex, PPR, TE premium, teams) and the date
   // of the data. It changes the SAME saved league as the full panel (shared/league.js, "pa-tv-league", ?league=), then
-  // reloads, like the panel's Apply, so every value on the page comes from one engine call. "More settings" opens the full
+  // re-renders the page in place when the page handles "pa:league-apply" (Player Values, Trade Calculator: UX spec M5),
+  // otherwise reloads, like the panel's Apply, so every value on the page comes from one engine call. "More settings" opens the full
   // panel (lineup, passing TD, first-down bonus, saved leagues). Not shown on fixed-league pages (Market Check) or Research.
   const QB_OPTS = [["sf","Format",[[0,"1QB"],[1,"Superflex"]]],["ppr","Scoring",[[0.5,"0.5 PPR"],[1,"PPR"]]],["tep","TE premium",[[0,"No TEP"],[0.5,"TEP +0.5"],[1,"TEP +1.0"]]],["teams","Teams",[[8,"8T"],[10,"10T"],[12,"12T"],[14,"14T"]]]];
   const showQuick = !FIXED && sec !== "research";
@@ -108,6 +109,7 @@
       const b = e.target.closest(".seg button"); if (!b || b.getAttribute("aria-pressed")==="true") return;
       await needLeague(); const L = window.PALeague, S = L.load(); S[b.parentNode.dataset.k] = Number(b.dataset.v);
       L.save(S, {url:true}); try { window.dispatchEvent(new CustomEvent("pa:state-change", {detail:{key:"league", state:S}})); } catch(err){}
+      if (applyLive(S)) { update(); return; }
       qbar.classList.add("busy"); location.reload(); }); }
   // "Updated 2026-11-24 · Week 11", from data/manifest.json (rebuilt by the player-ids workflow whenever tv.js is published)
   fetch(root + "data/manifest.json").then(r=>r.ok ? r.json() : null).then(m=>{
@@ -116,6 +118,9 @@
     if (!iso) return; const f = document.getElementById("paFresh");
     f.innerHTML = `<a href="${root}research/#data-status" title="${a.replace(/"/g,"&quot;")}">Updated ${iso}${wk ? ` · Week ${wk}` : ""}</a>`; f.hidden = false; }).catch(()=>{});
 
+  // live re-render (UX spec M5): a page that can redraw itself listens for "pa:league-apply" and calls preventDefault();
+  // returns true when it did, so the caller skips the reload
+  function applyLive(S){ try { return !window.dispatchEvent(new CustomEvent("pa:league-apply", {detail:{S}, cancelable:true})); } catch(e){ return false; } }
   const menuBtn = document.getElementById("paMenuBtn"), drawer = document.getElementById("paDrawer");
   // ---------- league badge ----------
   function leagueShort(){
@@ -150,7 +155,8 @@
     const panel = L.panel(document.getElementById("paLgSet"), ()=>st, (k,v)=>{ st[k] = v; panel.mark(); cur(); }, S2=>{ st = S2; panel.mark(); cur(); });
     pop.querySelector("#paMode").addEventListener("click", e=>{ const b = e.target.closest("button[data-m]"); if (b){ mode = b.dataset.m; cur(); } });
     document.getElementById("paLgCancel").addEventListener("click", closePop);
-    document.getElementById("paLgApply").addEventListener("click", ()=>{ L.save(st, {url:true}); const hadMode = qs.has("mode"); L.saveMode(mode, {url:hadMode}); location.reload(); });
+    document.getElementById("paLgApply").addEventListener("click", ()=>{ const sameMode = mode===L.loadMode(); L.save(st, {url:true}); const hadMode = qs.has("mode"); L.saveMode(mode, {url:hadMode});
+      if (sameMode && applyLive(L.load())) { closePop(); update(); return; } location.reload(); });
     cur(); pop.hidden = false; document.getElementById("paLg").setAttribute("aria-expanded", "true");
     const first = pop.querySelector("button[aria-pressed=true]"); if (first) first.focus();
   }
