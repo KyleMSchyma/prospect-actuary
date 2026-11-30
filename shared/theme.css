@@ -429,3 +429,79 @@ a.pl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--line-2)} 
   body.m-league .lab{font-size:.7rem}
   body.m-league td.m-x .nd{margin-right:2px}
 }
+
+/* ---------- UX spec M1 (2026-11-30): quick league bar, data freshness, workbench tray, toast ---------- */
+.pa-qbar{background:var(--bg-2);border-bottom:1px solid var(--line)}
+.pa-qbar .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:38px;overflow-x:auto;scrollbar-width:none;
+  padding:4px max(16px,env(safe-area-inset-right,0px)) 4px max(16px,env(safe-area-inset-left,0px))}
+.pa-qbar .in::-webkit-scrollbar{display:none}
+.pa-qbar .t{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.pa-qbar .seg{display:inline-flex;flex:none;border:1px solid var(--line-2);border-radius:999px;overflow:hidden;background:var(--panel)}
+.pa-qbar .seg button,.pa-qbar .more{font:inherit;font-size:.74rem;border:0;background:none;color:var(--ink-2);padding:4px 9px;cursor:pointer;white-space:nowrap;min-height:28px}
+.pa-qbar .seg button+button{border-left:1px solid var(--line)}
+.pa-qbar .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.pa-qbar .seg button:not([aria-pressed=true]):hover{background:var(--hover);color:var(--ink)}
+.pa-qbar .more{color:var(--accent-2);text-decoration:underline;text-underline-offset:2px;flex:none}
+.pa-qbar .fresh{margin-left:auto;flex:none;font-family:var(--f-mono);font-size:.7rem;white-space:nowrap}
+.pa-qbar .fresh a{color:var(--muted);text-decoration:none}.pa-qbar .fresh a:hover{color:var(--accent)}
+.pa-qbar.busy{opacity:.6;pointer-events:none}
+.pa-res .acts .wbb{font:inherit;background:none;border:0;padding:0;color:var(--accent-2);cursor:pointer}
+.pa-res .acts .wbb:hover{text-decoration:underline}
+.pa-res .acts .wbb[aria-pressed=true]::before,button.btn[data-wb][aria-pressed=true]::before{content:"✓ "}
+.pa-res .acts .wbb.full{color:var(--muted)}
+button.btn[data-wb].full{opacity:.6}
+
+.pa-wb{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--panel);border-top:2px solid var(--accent);box-shadow:0 -8px 24px rgba(23,32,51,.12)}
+.pa-wb[hidden]{display:none}
+.pa-wb .in{max-width:1180px;margin:0 auto;position:relative;display:flex;flex-direction:column;gap:6px;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.pa-wb .wb-sec+.wb-sec{border-top:1px solid var(--line);padding-top:6px}
+.pa-wb .wb-row{display:flex;align-items:center;gap:10px;min-width:0;padding-right:96px}
+.pa-wb .wb-side{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}
+.pa-wb .lbl{font-size:.72rem;font-weight:600;white-space:nowrap}
+.pa-wb .lbl .num{font-family:var(--f-mono);color:var(--ink);margin-left:3px}
+.pa-wb .wb-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1 1 auto}
+.pa-wb .wb-chips::-webkit-scrollbar{display:none}
+.pa-wb .wb-chip{display:inline-flex;align-items:center;gap:4px;flex:none;border:1px solid var(--line-2);border-radius:999px;padding:1px 2px 1px 6px;font-size:.76rem;background:var(--bg);max-width:200px}
+.pa-wb .wb-chip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pa-wb .wb-chip .pos{font-family:var(--f-mono);font-size:.62rem;font-weight:600;color:var(--muted)}
+.pa-wb .wb-chip .pos-QB{color:var(--QB)}.pa-wb .wb-chip .pos-RB{color:var(--RB)}.pa-wb .wb-chip .pos-WR{color:var(--WR)}.pa-wb .wb-chip .pos-TE{color:var(--TE)}.pa-wb .wb-chip .pos-PICK{color:var(--PICK)}
+.pa-wb .wb-chip .x{font:inherit;border:0;background:none;color:var(--muted);cursor:pointer;width:24px;height:24px;border-radius:50%;line-height:1}
+.pa-wb .wb-chip .x:hover{background:var(--hover);color:var(--down)}
+.pa-wb .wb-swap{flex:none;padding:2px 8px;min-height:28px}
+.pa-wb .wb-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.pa-wb .wb-v{font-size:.84rem;min-width:0}
+.pa-wb .wb-acts{display:flex;gap:6px;flex:none;margin-left:auto}
+.pa-wb .btn.sm{font-size:.76rem;padding:4px 10px}
+.pa-wb .wb-min{position:absolute;top:6px;right:max(16px,env(safe-area-inset-right,0px));font:inherit;font-size:.72rem;border:0;background:none;color:var(--muted);cursor:pointer;padding:4px 2px}
+.pa-wb .wb-min:hover{color:var(--accent)}
+.pa-wb.mini .in{padding-top:4px;padding-bottom:4px}
+.pa-wb .wb-open{font:inherit;font-size:.8rem;display:flex;gap:16px;align-items:center;width:100%;border:0;background:none;color:var(--ink);cursor:pointer;padding:6px 0;min-height:36px}
+.pa-wb .wb-open b{font-family:var(--f-mono)}
+.pa-wb .wb-open .wb-more{margin-left:auto;color:var(--accent-2);font-size:.74rem}
+body.pa-wb-on{padding-bottom:var(--wb-h,0px)}
+.pa-toast{position:fixed;left:50%;bottom:calc(var(--wb-h,0px) + 16px);transform:translate(-50%,8px);z-index:60;background:var(--brand);color:#fff;font-size:.82rem;
+  padding:8px 14px;border-radius:999px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:calc(100vw - 32px);text-align:center}
+.pa-toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){.pa-toast{transition:none}}
+@media (max-width:760px){
+  .pa-qbar .in{min-height:40px}
+  .pa-qbar .seg button,.pa-qbar .more{min-height:32px;padding:4px 10px}
+  .pa-qbar .fresh{margin-left:6px}
+  .pa-wb .in{padding-top:6px;padding-bottom:6px;gap:4px;max-height:44vh;overflow-y:auto}
+  .pa-wb .wb-long{display:none}
+  .pa-wb .wb-row{gap:6px;padding-right:22px}
+  .pa-wb .wb-side{flex-direction:column;align-items:flex-start;gap:2px}
+  .pa-wb .wb-chips{width:100%}
+  .pa-wb .wb-chip{font-size:.72rem;max-width:150px}
+  .pa-wb .wb-chip .x{width:22px;height:22px}
+  .pa-wb .wb-foot{flex-wrap:nowrap;gap:6px}
+  .pa-wb .wb-v{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pa-wb .btn.sm{font-size:.72rem;padding:4px 8px;min-height:32px;display:inline-flex;align-items:center}
+  .pa-wb .wb-cmp .wb-row{padding-right:0}
+  .pa-wb .wb-cmp .wb-chips{width:auto}
+  .pa-wb .wb-min{top:2px;font-size:.9rem;padding:4px 6px}
+  .pa-wb .wb-sec+.wb-sec{padding-top:4px}
+  body.pa-wb-on{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + var(--wb-h,0px))}
+  .pa-toast{bottom:calc(64px + env(safe-area-inset-bottom,0px) + var(--wb-h,0px) + 12px)}
+}

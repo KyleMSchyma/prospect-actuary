@@ -49,8 +49,10 @@
     else if (p.proj) rows.push(["Value", `<span class="muted">Priced through the 2027 rookie picks until he is drafted</span>`]);
     else if (p.cls && p.cls >= 2016) rows.push(["Value", `<span class="muted">Not in the trade values (retired, unsigned, or not valued yet)</span>`]);
     const href = window.PAData.url(root, p.id) + amp;
-    const acts = [`<a href="${href}">Profile</a>`, `<a href="${root}compare/?ids=${encodeURIComponent(p.id)}${amp}">Compare</a>`];
-    if (R.tv!=null) acts.push(`<a href="${root}trade-calculator/?mode=dynasty&get=${encodeURIComponent(p.keys.tv)}${amp}">+ Add to trade</a>`);
+    // + Trade / + Compare put him in the workbench tray (shared/workbench.js) without leaving the page (UX spec M1)
+    const wb = (kind, lab) => `<button type="button" class="wbb" data-wb="${kind}" data-t="${esc(p.keys.tv||"")}" data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-p="${esc(p.pos)}">${lab}</button>`;
+    const acts = [`<a href="${href}">Profile</a>`, wb("cmp", "+ Compare")];
+    if (R.tv!=null) acts.push(wb("trade", "+ Trade"));
     return `<div class="pa-res" role="option" id="${mode}O${j}" data-j="${j}" data-href="${esc(href)}" aria-selected="${j===0}">` +
       `<div class="top"><span class="nm">${esc(p.name)}</span>${posb(p.pos)}<span class="meta">${esc(bits.join(" · "))}</span></div>` +
       (rows.length ? `<div class="rows">${rows.map(([k,v])=>`<span class="k">${k}</span><span class="v">${v}</span>`).join("")}</div>` : "") +
@@ -65,13 +67,13 @@
     let P = C.picks;
     if (m) P = P.filter(p=>p.slot.startsWith(m[1]+"."+m[2]));
     else { const r = raw.match(/\b([1-5])(st|nd|rd|th)?\b/); if (r) P = P.filter(p=>p.slot.startsWith(r[1]+".")); }
-    return P.slice(0, m ? 3 : 6).map(p=>({pick:true, slot:p.slot, n:p.n, v:p.v, href:`${root}trade-values/?mode=dynasty&pos=PICK${amp}`, calc:`${root}trade-calculator/?mode=dynasty&get=${encodeURIComponent(p.id)}${amp}`}));
+    return P.slice(0, m ? 3 : 6).map(p=>({pick:true, slot:p.slot, n:p.n, v:p.v, href:`${root}trade-values/?mode=dynasty&pos=PICK${amp}`, calc:`${root}trade-calculator/?mode=dynasty&get=${encodeURIComponent("pick-"+p.slot)}${amp}`}));
   }
   function pickCard(p, j){
     return `<div class="pa-res" role="option" id="siteP${j}" data-j="${j}" data-href="${esc(p.href)}" aria-selected="${j===0}">` +
       `<div class="top"><span class="nm">2027 rookie pick ${esc(p.slot)}</span>${posb("PICK")}<span class="meta">rookie pick, not a player</span></div>` +
       `<div class="rows"><span class="k">Value</span><span class="v">Dynasty <b class="num">${fmt(p.v)}</b> <span class="muted">in your league</span></span></div>` +
-      `<div class="acts"><a href="${esc(p.href)}">All pick values</a><a href="${esc(p.calc)}">+ Add to trade</a></div></div>`;
+      `<div class="acts"><a href="${esc(p.href)}">All pick values</a><button type="button" class="wbb" data-wb="trade" data-t="pick-${esc(p.slot)}" data-n="2027 Pick ${esc(p.slot)}" data-p="PICK">+ Trade</button></div></div>`;
   }
   // asset mode (Dashboard trade launcher): players with a value and 2027 picks, one line each
   // sheet "d" (dynasty: players and picks) or "r" (redraft: players only, rest-of-2026 values)
@@ -102,7 +104,7 @@
         box.innerHTML = items.length ? items.map((p,j)=>p.pick ? pickCard(p, j) : card(DB, p, S, root, mode, j)).join("") + (mode==="site" ? `<div class="hint">Grade = rank within position. Value = worth in your league (${esc(window.PALeague.short(S))}), 100,000-point scale.</div>` : "")
           : `<div class="none">No player, prospect or rookie pick matches “${esc(q)}”.</div>`;
       }
-      sel = 0; box.hidden = false; input.setAttribute("aria-expanded","true"); mark();
+      sel = 0; box.hidden = false; input.setAttribute("aria-expanded","true"); mark(); if (window.PAWork) window.PAWork.mark(box);
     }
     function mark(){ box.querySelectorAll("[data-j]").forEach(el=>el.setAttribute("aria-selected", +el.dataset.j===sel));
       const el = box.querySelector(`[data-j="${sel}"]`); if (el) { input.setAttribute("aria-activedescendant", el.id); el.scrollIntoView({block:"nearest"}); } }
@@ -119,7 +121,9 @@
       else if (e.key==="Enter"){ if (!box.hidden && items.length){ e.preventDefault(); go(sel); } }
       else if (e.key==="Escape"){ close(); input.blur(); }
     });
-    box.addEventListener("mousedown", e=>{ if (e.target.closest("a")) return; const el = e.target.closest("[data-j]"); if (el){ e.preventDefault(); go(+el.dataset.j); } });
+    box.addEventListener("mousedown", e=>{ const w = e.target.closest("button[data-wb]");
+      if (w) { e.preventDefault(); if (window.PAWork) window.PAWork.click(w); return; }   // tray buttons keep the results open
+      if (e.target.closest("a")) return; const el = e.target.closest("[data-j]"); if (el){ e.preventDefault(); go(+el.dataset.j); } });
     input.addEventListener("blur", ()=>setTimeout(close, 180));
   }
   // parseCSV kept for pages that read the CSVs directly (Dashboard)
