@@ -562,3 +562,15 @@ body.pa-wb-on{padding-bottom:var(--wb-h,0px)}
 .pa-podds>span{display:inline-flex;flex-direction:column;gap:2px;min-width:64px}
 /* search filters (UX spec M2) */
 .pa-fl{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
+/* research polish (UX spec M6): calibration chart + benchmark strip on the guide, snapshot explorer */
+.pa-calbox{max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+.pa-cal{width:100%;height:auto;display:block}
+.pa-cal .grid{stroke:var(--line)} .pa-cal .ref{stroke:var(--muted);stroke-dasharray:4 4}
+.pa-cal .ax{fill:var(--muted);font:11px var(--mono, ui-monospace, monospace)} .pa-cal .lb{fill:var(--ink, currentColor);font:600 11px sans-serif}
+.pa-cal .s1{fill:none;stroke:#2369b3;stroke-width:2} .pa-cal .s1d{fill:#2369b3;fill-opacity:.85}
+.pa-cal .s2{fill:none;stroke:#c4650a;stroke-width:2} .pa-cal .s2d{fill:#c4650a;fill-opacity:.8}
+.pa-key{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:4px} .pa-key.k1{background:#2369b3} .pa-key.k2{background:#c4650a}
+.pa-bench{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.pa-bench .b{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.pa-bench .lbl{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.pa-bench .big{font-size:1.5rem;font-weight:700} .pa-bench .sm{font-size:.84rem;color:var(--muted)}

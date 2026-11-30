@@ -90,6 +90,13 @@ details summary{cursor:pointer;color:var(--accent);font-size:.9rem}
   <p class="small muted">Change in value from the Tuesday before, among the top 200 on either week, in the format chosen above.</p>
 </section>
 
+<section aria-labelledby="h-snap" id="snapshot-explorer">
+  <h2 id="h-snap">The board on any past Tuesday</h2>
+  <div class="controls"><select id="snapweek" aria-label="Snapshot"></select><span class="small muted" id="snapnote"></span></div>
+  <div class="tablebox"><table class="snapt"><thead><tr><th class="r">Rank</th><th style="text-align:left">Player</th><th class="r">Value then</th><th class="r">End of that season</th><th class="r">Latest</th></tr></thead><tbody id="snaprows"></tbody></table></div>
+  <p class="small muted">The top 25 exactly as published that Tuesday, using only what was known then, in the format chosen above. The last two columns show where each player's value went: the season's final snapshot and the latest one (blank once he left the board).</p>
+</section>
+
 <section aria-labelledby="track-record" id="track-record-sec">
   <h2 id="track-record">How good were the values?</h2>
   <p>Every Tuesday's values are scored against what the players actually did afterwards. <b>Redraft</b>: points scored over replacement in the rest of that season. <b>Dynasty</b>: points over replacement in the rest of that season plus the next five, discounted 15% a year, the same window the values cover. Dynasty values from 2021 on are only partly scored, because those five seasons are not over yet, so they are shown separately.</p>
@@ -216,6 +223,19 @@ details summary{cursor:pointer;color:var(--accent);font-size:.9rem}
   $("moveweek").innerHTML = SN.map((s,i)=>i).filter(i=>i>0 && SN[i].season===SN[i-1].season).reverse()
     .map(i=>`<option value="${i}">${SN[i].season} week ${SN[i].week} (${SN[i].date})</option>`).join("");
   $("moveweek").addEventListener("change", moves);
+  // ---------- snapshot explorer (UX spec M6): the top 25 on any past Tuesday ----------
+  $("snapweek").innerHTML = SN.map((s,i)=>i).reverse().map(i=>`<option value="${i}">${SN[i].season} week ${SN[i].week} (${SN[i].date})</option>`).join("");
+  try { const q = new URLSearchParams(location.search).get("snap"); if (q!=null && SN[+q]) $("snapweek").value = q; } catch(e){}
+  function snapBoard(){
+    const i = +$("snapweek").value, k = vi(), endI = SN.map((s,j)=>j).filter(j=>SN[j].season===SN[i].season).pop();
+    const rows = P.filter(p=>p.a[i] && p.a[i][k+1]!=null && p.a[i][k]!=null).sort((a,b)=>a.a[i][k+1]-b.a[i][k+1]).slice(0, 25);
+    const cell = (p, j) => { const x = p.a[j]; return x && x[k]!=null ? `${fmt(x[k])}<span class="muted small"> #${x[k+1]}</span>` : `<span class="muted">–</span>`; };
+    $("snaprows").innerHTML = rows.map(p=>`<tr><td class="r num">${p.a[i][k+1]}</td><td style="text-align:left">${esc(p.n)} <span class="muted small">${esc(p.p)}</span></td><td class="r num">${fmt(p.a[i][k])}</td><td class="r num">${i===endI ? `<span class="muted">this is it</span>` : cell(p, endI)}</td><td class="r num">${i===N-1 ? `<span class="muted">this is it</span>` : cell(p, N-1)}</td></tr>`).join("");
+    $("snapnote").textContent = `${fmtK==="d" ? "Dynasty" : "Redraft"} · ${SN[i].n_dynasty} players valued that week`;
+  }
+  $("snapweek").addEventListener("change", snapBoard);
+  document.querySelectorAll("[data-fmt]").forEach(b=>b.addEventListener("click", snapBoard));
+  snapBoard();
   function moves(){
     const i = +$("moveweek").value, j = i - 1, k = vi();
     let rows = P.map(p=>({p, a:p.a[i], b:p.a[j]})).filter(o=>o.a && o.b && o.a[k]!=null && o.b[k]!=null && (o.a[k+1]<=200 || o.b[k+1]<=200))
