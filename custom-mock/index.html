@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custom Mock | Prospect Actuary</title>
+<meta name="description" content="Give any 2027 prospect your own NFL draft pick, or send him back to college or undrafted, and see his grade, tier odds, Value and the 2027 rookie pick values change. Your scenario, not our rankings.">
+<link rel="canonical" href="https://kylemschyma.github.io/prospect-actuary/custom-mock/"><link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../shared/icon-180.png"><meta property="og:type" content="website"><meta property="og:site_name" content="Prospect Actuary"><meta property="og:title" content="Custom Mock | Prospect Actuary"><meta property="og:description" content="Your own 2027 mock draft through the post-draft model: grades, tier odds, Value and rookie pick values."><meta property="og:image" content="https://kylemschyma.github.io/prospect-actuary/shared/og-card.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="../shared/theme.css">
+<style>
+.wrap{max-width:1180px}
+.scenario{border:1px dashed var(--warn-c);background:var(--warn-soft);border-radius:var(--radius);padding:10px 14px;font-size:.9rem;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.scenario b{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.1em;color:var(--warn)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.ctl .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctl .lbl{font-family:var(--f-mono);font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{padding:5px 10px}
+.sumrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pk{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.pk input{width:66px;font:inherit;font-family:var(--f-mono);font-size:.86rem;padding:5px 6px;border:1px solid var(--line-2);border-radius:6px;background:var(--panel);color:var(--ink);text-align:right}
+.pk input:focus{border-color:var(--accent)}
+.pk button{font:inherit;font-size:.74rem;padding:4px 7px;border:1px solid var(--line-2);border-radius:6px;background:var(--panel);color:var(--ink-2);cursor:pointer;line-height:1.3}
+.pk button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.pk .clr{border:none;background:none;color:var(--accent-2);text-decoration:underline;padding:4px 2px}
+tr.chg td{background:var(--accent-soft)}
+tr.out td:not(.keep){opacity:.55}
+.was{color:var(--muted);font-size:.78rem;margin-right:4px}
+.arrow{color:var(--muted);margin:0 3px}
+.nm b{font-weight:600} .nm .sc{display:block;font-size:.76rem;color:var(--muted)}
+.dl{font-family:var(--f-mono);font-size:.8rem}
+.note{max-width:78ch}
+#err{color:var(--down)}
+th button.sort{font:inherit;background:none;border:none;color:inherit;cursor:pointer;padding:0;text-transform:inherit;letter-spacing:inherit}
+th button.sort[aria-sort]{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+details.how{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px}
+details.how p,details.how li{max-width:78ch;font-size:.9rem;color:var(--ink-2)}
+/* phones: each prospect becomes a card; the pick controls stay on the card */
+@media (max-width:760px){
+  #mTable thead{display:none}
+  #mTable,#mTable tbody,#mTable tr,#mTable td{display:block;width:100%}
+  #mTable tr{border-bottom:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+  #mTable td{border:none;padding:0;white-space:normal}
+  #mTable td.nm{grid-column:1 / -1}
+  #mTable td.pkc{grid-column:1 / -1;margin:4px 0}
+  #mTable td[data-l]::before{content:attr(data-l);display:block;font-family:var(--f-mono);font-size:.64rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  #mTable td.r{text-align:left}
+  .pk input{width:96px;font-size:16px}   /* 16px stops iOS zooming on focus */
+  .pk button{padding:7px 10px;font-size:.8rem}
+  .tablebox.mbox{max-height:none}
+}
+</style></head>
+<body><div class="wrap">
+<nav class="pa-brand" data-root="../"><a href="../">Prospect Actuary</a> · <a href="../trade-values/">Values</a> · <a href="../buy-sell/">Usage</a> · <a href="../pre-draft/">Prospects</a> · <a href="../trade-calculator/">Tools</a> · <a href="../research/">Research</a></nav><script src="../shared/nav.js"></script>
+
+<header class="page-head">
+  <div class="eyebrow">Prospects · 2027 class</div>
+  <h1>Custom Mock</h1>
+  <p class="lede">Give any 2027 prospect your own NFL draft pick, or send him back to college or undrafted, and see what the post-draft model makes of it: grade, tier odds, projected PPG, Value, and the 2027 rookie pick values in your league.</p>
+</header>
+
+<div class="scenario" role="note"><b>YOUR SCENARIO</b><span>Not our rankings. Nothing here changes the official grades or values on the rest of the site. Your picks are saved only in this browser.</span></div>
+
+<div class="ctl" aria-label="Custom mock controls">
+  <div class="grp"><span class="lbl">Model</span><div class="tabs" id="model" role="group" aria-label="Model">
+    <button type="button" data-m="mixed" aria-pressed="true" title="Post-draft model plus the faller boost for pre-draft A-range players (the site default)">Mixed</button>
+    <button type="button" data-m="post" aria-pressed="false" title="Post-draft model only">Post-draft</button></div></div>
+  <div class="grp"><span class="lbl">Show</span><div class="tabs" id="posf" role="group" aria-label="Position">
+    <button type="button" data-p="" aria-pressed="true">All</button><button type="button" data-p="QB" aria-pressed="false">QB</button><button type="button" data-p="RB" aria-pressed="false">RB</button><button type="button" data-p="WR" aria-pressed="false">WR</button><button type="button" data-p="TE" aria-pressed="false">TE</button><button type="button" data-p="chg" aria-pressed="false">Changed</button></div></div>
+  <div class="grp"><input type="search" id="q" placeholder="Find a prospect" aria-label="Find a prospect" style="width:170px"></div>
+  <div class="grp"><button type="button" class="btn secondary" id="fromMock" title="Set every mocked prospect to his median pick in our mocks">Start from our mock</button>
+    <button type="button" class="btn secondary" id="share">Copy share link</button>
+    <button type="button" class="btn secondary" id="reset">Reset all</button></div>
+</div>
+
+<div class="sumrow" id="sum"></div>
+<p id="err" hidden></p>
+
+<section aria-labelledby="hP">
+  <h2 id="hP">Prospects</h2>
+  <p class="small muted note">Type an overall NFL pick (1-257) in a player's box, or tap <b>UDFA</b> (goes undrafted) or <b>College</b> (returns to school). An empty box keeps the official numbers. Each cell shows <span class="was">official</span> then yours.</p>
+  <div class="tablebox mbox"><table id="mTable"><thead><tr>
+    <th><button type="button" class="sort" data-s="n">Player</button></th><th class="r"><button type="button" class="sort" data-s="mp">Our mock</button></th><th>Your pick</th>
+    <th><button type="button" class="sort" data-s="g">Grade</button></th><th class="r"><button type="button" class="sort" data-s="p1">P(top tier)</button></th><th class="r"><button type="button" class="sort" data-s="p3">P(any tier)</button></th>
+    <th class="r"><button type="button" class="sort" data-s="ppg">Proj. PPG</button></th><th class="r"><button type="button" class="sort" data-s="v">Value</button></th><th class="r"><button type="button" class="sort" data-s="slot">Pick slot</button></th>
+  </tr></thead><tbody></tbody></table></div>
+</section>
+
+<section aria-labelledby="hK">
+  <h2 id="hK">2027 rookie pick values in your scenario</h2>
+  <p class="small muted note" id="kNote">Each rookie pick is priced as the prospect with that rank of Value, as on Player Values: 1.01 is the best Value in the pool, 1.02 the second, and so on. College players leave the pool, so everyone behind them moves up a pick.</p>
+  <div class="tablebox"><table id="kTable"><thead><tr><th>Pick</th><th class="r">Official</th><th class="r">Yours</th><th class="r">Change</th><th>Priced as (yours)</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<details class="how" id="how"><summary><b>How this works</b></summary>
+  <p><b>The model.</b> The post-draft model predicts a player's odds of a top-tier, top-two-tier and any-tier finish in his first three NFL seasons from his college profile, age, combine, draft pick (as log of the pick) and landing spot. It is the same model and the same 2010-2023 fit as the post-draft grades. On this page only the pick changes. Combine numbers stay at an average tester for the position (no 2027 combine yet). Landing spot stays the team from our mocks, or an average landing spot for a prospect our mocks leave out. Because the pick enters the model as a straight line in log(pick), the page can redo the model exactly in your browser.</p>
+  <p><b>Grade.</b> The same five-grade scale as the boards: the score is ranked against every drafted player of 2010-2023 at the position (A+ top 5%, A 85-95%, B 65-85%, C 25-65%, D bottom 25%). <b>Mixed</b> adds the faller boost: a prospect with a pre-draft A grade whose post-draft grade falls below the A range gets higher odds, because such players have hit more often than the post-draft model expects.</p>
+  <p><b>UDFA</b> uses what actually happened to undrafted free agents of 2010-2023 who played in the NFL: RB 2.5%, WR 1.7%, TE 1.6% and QB 0% reached any tier. That is the same undrafted rate our mock pick range already uses. His Value is small, and he almost always falls past the last rookie pick, so he is a free pickup. <b>College</b> means he does not enter the 2027 draft. His 2027 Value is 0 and he leaves the rookie pool.</p>
+  <p><b>Official vs yours.</b> Official numbers are the site's: for a mocked prospect, the grade and odds at his median pick in our mocks, and a Value that also allows for the mocks that leave him undrafted. A prospect our mocks leave out is priced from the pre-draft model, times his chance of declaring. A custom pick means he is drafted there, so even your pick at his median pick can show a slightly different Value. Projected PPG is shown for display only, as on the boards. Values use your league settings (the badge at the top) on the same 100,000 scale as Player Values.</p>
+  <p class="muted small" id="asof"></p>
+</details>
+</div>
+<script src="../shared/data.js"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s), esc = s => String(s==null?"":s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const STORE = "pa-custom-mock", GR = ["D","C","B","A","A+"], AR = new Set(["A+","A","A-"]);
+  const qlogis = p => Math.log(p/(1-p)), plogis = x => 1/(1+Math.exp(-x)), clip = p => Math.min(Math.max(p, 1e-4), 1-1e-4);
+  const gcls = g => g==="A+"||g==="A" ? "gA" : g==="B" ? "gB" : g==="C" ? "gC" : g==="D" ? "gD" : "gF";
+  const chip = g => g ? `<span class="chip ${gcls(g)}">${esc(g)}</span>` : `<span class="muted">—</span>`;
+  const pct = x => x==null ? "—" : (x < 0.0005 && x > 0 ? "<0.1%" : (100*x).toFixed(x < 0.1 ? 1 : 0) + "%");
+  const fmtV = v => v==null ? "—" : Math.round(v).toLocaleString("en-US");
+  const fmtD = d => !Number.isFinite(d) || Math.abs(d) < 0.5 ? `<span class="muted">0</span>` : `<span class="${d>0?"up":"down"}">${d>0?"+":"−"}${Math.round(Math.abs(d)).toLocaleString("en-US")}</span>`;
+  const slug = (n,p) => (n+"-"+p).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  let st = {model:"mixed", picks:{}};       // picks: slug -> pick number | "U" (UDFA) | "C" (college)
+  try { const s = JSON.parse(localStorage.getItem(STORE)||"null"); if (s && s.picks) st = Object.assign(st, s); } catch(e){}
+  // a shared link (#s=slug:pick,slug:U,...) replaces the saved scenario
+  const hs = (location.hash.match(/[#&]s=([^&]*)/)||[])[1];
+  if (hs != null) { st.picks = {}; decodeURIComponent(hs).split(",").filter(Boolean).forEach(x=>{ const i = x.lastIndexOf(":"); const k = x.slice(0,i), v = x.slice(i+1);
+    st.picks[k] = v==="U"||v==="C" ? v : Math.max(1, Math.min(257, parseInt(v,10)||0)) || undefined; }); }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch(e){} };
+  let posF = "", query = "", sortK = "v", sortD = -1, DB = null, M = null, S = null, rows = [];
+
+  function gradeOf(P, score){ const ref = M.pos[P].ref; let lo = 0, eq = 0;
+    for (const r of ref){ if (r < score) lo++; else if (r === score) eq++; }
+    const pc = (lo + 0.5*eq)/ref.length; let g = "D"; M.grade_cuts.forEach((c,i)=>{ if (pc >= c) g = M.grades[i]; }); return {pc, g}; }
+  // the post-draft model at pick k (pd_09 + pd_11 + pd_13), for one export row
+  function atPick(r, k, model){
+    const B = M.pos[r.p].B, cal = M.pos[r.p].cal, lk = Math.log(k);
+    let q = [r.l1, r.l2, r.l3].map(l=>plogis(l + B*lk)); q[1] = Math.max(q[1], q[0]); q[2] = Math.max(q[2], q[1]);
+    const score0 = Math.max(cal[0] + cal[1]*(q[0]+q[1]+q[2]), 0.01), g0 = gradeOf(r.p, score0).g;
+    let ppg = r.pc!=null ? r.pc + r.pm*lk : null, score = score0, g = g0;
+    const faller = model==="mixed" && AR.has(r.pre) && !AR.has(g0);
+    if (faller){ const q2 = q.map((p,i)=>plogis(qlogis(clip(p)) + M.faller[i])); q2[1] = Math.max(q2[1], q2[0]); q2[2] = Math.max(q2[2], q2[1]);
+      score = score0 + (q2[0]+q2[1]+q2[2]) - (q[0]+q[1]+q[2]); q = q2; g = gradeOf(r.p, score).g; if (ppg!=null) ppg += M.pos[r.p].ppg_bump || 0; }
+    return {q, g, ppg: ppg==null ? null : Math.max(ppg, 0), faller};
+  }
+  // official numbers for one prospect (what the rest of the site shows)
+  function official(r, model){
+    const mk = DB.mock[`${r.n}|${r.p}`], d = model==="post" ? "_draft" : "";
+    if (mk){ const v = [mk["p_top_value"+d], mk["p_top2_value"+d], mk["p_any_value"+d]];
+      const at = atPick(r, r.mp, model);
+      return {g: mk["post_grade"+d], q:[mk["p_top"+d], mk["p_top2"+d], mk["p_any"+d]], vq: v.every(x=>x!=null) ? v : [mk["p_top"+d], mk["p_top2"+d], mk["p_any"+d]],
+              age: mk.age_est!=null ? mk.age_est : r.age, ppg: at.ppg, src: "mock"}; }
+    const b = DB.board[`${r.n}|${r.p}|2027`], pre = DB.pre[`${r.n}|${r.p}|2027`];
+    if (b && b.p_any!=null) return {g: pre ? pre.grade : r.pre, gPre:true, q:[b.p_top, b.p_top2, b.p_any], vq:[b.p_top, b.p_top2, b.p_any], age: b.age!=null ? b.age : r.age, ppg:null, src:"pre"};
+    return {g: r.pre, gPre:true, q:null, vq:null, age:r.age, ppg:null, src:"none"};
+  }
+  function custom(r, o, model){
+    const s = st.picks[r.k];
+    if (s==="C") return {kind:"C", g:"College", q:[0,0,0], vq:[0,0,0], ppg:null, out:true};
+    if (s==="U") { const u = M.pos[r.p].udfa; return {kind:"U", g:"UDFA", q:u, vq:u, ppg:null}; }
+    if (typeof s==="number") { const a = atPick(r, s, model); return {kind:"P", g:a.g, q:a.q, vq:a.q, ppg:a.ppg, faller:a.faller}; }
+    return {kind:"O", g:o.g, gPre:o.gPre, q:o.q, vq:o.vq, ppg:o.ppg};
+  }
+  const value = (r, vq, age) => vq && vq.every(x=>x!=null) ? (vq[2] <= 0 ? 0 : DB.E.prospectValue(S, r.p, vq, age)) : null;
+
+  function compute(){
+    const C = DB.E.compute(S), nP = 4*S.teams;
+    rows.forEach(r=>{ r.o = official(r, st.model); r.c = custom(r, r.o, st.model);
+      r.ov = value(r, r.o.vq, r.o.age); r.cv = r.c.kind==="C" ? 0 : value(r, r.c.vq, r.o.age); });
+    // pick pools: official = every prospect at his official Value; yours = without College players
+    const rank = arr => arr.filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+    const oPool = rank(rows.map(r=>({r, v:r.ov}))), cPool = rank(rows.filter(r=>r.c.kind!=="C").map(r=>({r, v:r.cv})));
+    rows.forEach(r=>{ r.oslot = null; r.cslot = null; });
+    const lab = s => `${Math.floor(s/S.teams)+1}.${String(s%S.teams+1).padStart(2,"0")}`;
+    oPool.forEach((x,s)=>{ if (s<nP) x.r.oslot = lab(s); }); cPool.forEach((x,s)=>{ if (s<nP) x.r.cslot = lab(s); });
+    const picks = []; for (let s=0; s<nP; s++) picks.push({slot: lab(s), ov: oPool[s] ? oPool[s].v : 0, cv: cPool[s] ? cPool[s].v : 0, who: cPool[s] ? cPool[s].r : null, owho: oPool[s] ? oPool[s].r : null});
+    // check: the official pool rebuilt here vs Player Values' own 2027 picks (same engine; the age table is on a 0.1-year grid)
+    const pv = C.picks.map(p=>p.v), dev = picks.map((p,i)=>pv[i] ? Math.abs(p.ov - pv[i])/pv[i] : 0);
+    window.PACustomMockCheck = {maxRelDiff: Math.max(0, ...dev), n: Math.min(picks.length, pv.length)};
+    return {picks, C};
+  }
+
+  function render(){
+    if (!DB) return;
+    const {picks} = compute();
+    // summary
+    const n = Object.keys(st.picks).length, nC = Object.values(st.picks).filter(v=>v==="C").length, nU = Object.values(st.picks).filter(v=>v==="U").length;
+    const totO = picks.reduce((a,p)=>a+p.ov,0), totC = picks.reduce((a,p)=>a+p.cv,0);
+    $("#sum").innerHTML = [["Players changed", n], ["Drafted at your pick", n-nC-nU], ["UDFA", nU], ["Back to college", nC],
+      [`Rookie picks 1.01-4.${String(S.teams).padStart(2,"0")}, total Value`, `${fmtV(totC)} <span class="small">${fmtD(totC-totO)}</span>`]]
+      .map(([l,v])=>`<div class="stat"><span class="lbl">${l}</span><span class="big">${v}</span></div>`).join("");
+    // prospects
+    let list = rows.filter(r=>(!posF || (posF==="chg" ? st.picks[r.k]!=null : r.p===posF)) && (!query || r.qk.includes(query)));
+    const key = r => sortK==="n" ? r.n : sortK==="mp" ? (r.mp||999) : sortK==="g" ? (GR.indexOf(r.c.g)) : sortK==="p1" ? (r.c.q ? r.c.q[0] : -1)
+      : sortK==="p3" ? (r.c.q ? r.c.q[2] : -1) : sortK==="ppg" ? (r.c.ppg==null ? -1 : r.c.ppg) : sortK==="slot" ? (r.cslot ? -parseFloat(r.cslot) : -99) : (r.cv==null ? -1 : r.cv);
+    list.sort((a,b)=>{ const x = key(a), y = key(b); return (x<y ? -1 : x>y ? 1 : 0)*sortD || (b.cv||0)-(a.cv||0); });
+    document.querySelectorAll("th button.sort").forEach(b=>{ if (b.dataset.s===sortK) b.setAttribute("aria-sort", sortD<0?"descending":"ascending"); else b.removeAttribute("aria-sort"); });
+    const pair = (o, c, f, same) => same ? f(c) : `<span class="was">${f(o)}</span><span class="arrow">→</span>${f(c)}`;
+    $("#mTable tbody").innerHTML = list.map(r=>{
+      const s = st.picks[r.k], ch = s!=null, same = !ch;
+      const o = r.o, c = r.c;
+      const og = o.gPre ? `${chip(o.g)}<span class="tag" title="pre-draft grade (not in our mocks)">pre</span>` : chip(o.g);
+      return `<tr data-k="${r.k}" class="${ch?"chg":""} ${c.kind==="C"?"out":""}">
+        <td class="nm keep"><b>${esc(r.n)}</b> <span class="posb pos">${r.p}</span><span class="sc">${esc(r.sc||"")}</span></td>
+        <td class="r num" data-l="Our mock">${r.mp ? `${r.mp}${r.tm ? ` <span class="muted small">${esc(r.tm)}</span>` : ""}` : `<span class="muted">not mocked</span>`}</td>
+        <td class="pkc keep" data-l="Your pick"><div class="pk"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Your pick for ${esc(r.n)}" value="${typeof s==="number"?s:""}" placeholder="${s==="U"?"UDFA":s==="C"?"College":"Official"}">
+          <button type="button" data-a="U" aria-pressed="${s==="U"}">UDFA</button><button type="button" data-a="C" aria-pressed="${s==="C"}">College</button>${ch?`<button type="button" class="clr" data-a="X" aria-label="Back to official">Reset</button>`:""}</div></td>
+        <td data-l="Grade">${same ? og : `<span class="was">${o.g||"—"}</span><span class="arrow">→</span>${c.kind==="C"||c.kind==="U" ? `<span class="chip">${c.g}</span>` : chip(c.g)}`}</td>
+        <td class="r num" data-l="P(top tier)">${pair(o.q&&o.q[0], c.q&&c.q[0], pct, same)}</td>
+        <td class="r num" data-l="P(any tier)">${pair(o.q&&o.q[2], c.q&&c.q[2], pct, same)}</td>
+        <td class="r num" data-l="Proj. PPG">${pair(o.ppg, c.ppg, x=>x==null?"—":x.toFixed(1), same)}</td>
+        <td class="r num" data-l="Value">${same ? fmtV(r.cv) : `<span class="was">${fmtV(r.ov)}</span><span class="arrow">→</span><b>${fmtV(r.cv)}</b> <span class="small">${fmtD((r.cv||0)-(r.ov||0))}</span>`}</td>
+        <td class="r num" data-l="Pick slot">${pair(r.oslot||"—", r.cslot||"—", x=>x, r.oslot===r.cslot)}</td></tr>`; }).join("") || `<tr><td colspan="9" class="muted">No prospects match.</td></tr>`;
+    // rookie picks
+    $("#kTable tbody").innerHTML = picks.map(p=>{ const d = p.cv - p.ov, moved = p.who && p.owho && p.who !== p.owho;
+      return `<tr${Math.abs(d)>=0.5?' class="chg"':""}><td class="num">${p.slot}</td><td class="r num">${fmtV(p.ov)}</td><td class="r num"><b>${fmtV(p.cv)}</b></td><td class="r num">${fmtD(d)}</td>
+        <td>${p.who ? `${esc(p.who.n)} <span class="posb pos">${p.who.p}</span>${moved ? ` <span class="muted small">(official: ${esc(p.owho.n)})</span>` : ""}` : "—"}</td></tr>`; }).join("");
+  }
+
+  function setPick(k, v){ if (v==null) delete st.picks[k]; else st.picks[k] = v; save(); render(); }
+  $("#mTable").addEventListener("click", e=>{ const b = e.target.closest(".pk button"); if (!b) return; const k = b.closest("tr").dataset.k, a = b.dataset.a;
+    if (a==="X") setPick(k, null); else setPick(k, st.picks[k]===a ? null : a); });
+  $("#mTable").addEventListener("change", e=>{ const i = e.target.closest(".pk input"); if (!i) return; const k = i.closest("tr").dataset.k, v = parseInt(i.value,10);
+    if (!i.value.trim()) setPick(k, st.picks[k]==="U"||st.picks[k]==="C" ? st.picks[k] : null);
+    else if (v>=1 && v<=257) setPick(k, v); else { i.value = ""; i.placeholder = "1-257"; } });
+  $("#mTable").addEventListener("keydown", e=>{ if (e.key==="Enter" && e.target.matches(".pk input")) e.target.blur(); });
+  $("#model").addEventListener("click", e=>{ const b = e.target.closest("button"); if (!b) return; st.model = b.dataset.m; save();
+    document.querySelectorAll("#model button").forEach(x=>x.setAttribute("aria-pressed", x===b)); render(); });
+  $("#posf").addEventListener("click", e=>{ const b = e.target.closest("button"); if (!b) return; posF = b.dataset.p;
+    document.querySelectorAll("#posf button").forEach(x=>x.setAttribute("aria-pressed", x===b)); render(); });
+  $("#q").addEventListener("input", e=>{ query = PAData.norm(e.target.value); render(); });
+  document.querySelector("#mTable thead").addEventListener("click", e=>{ const b = e.target.closest("button.sort"); if (!b) return;
+    if (sortK===b.dataset.s) sortD = -sortD; else { sortK = b.dataset.s; sortD = (sortK==="n"||sortK==="mp"||sortK==="slot") ? 1 : -1; } render(); });
+  $("#reset").addEventListener("click", ()=>{ if (!Object.keys(st.picks).length) return; st.picks = {}; save(); history.replaceState(null, "", location.pathname + location.search); render(); });
+  $("#fromMock").addEventListener("click", ()=>{ rows.forEach(r=>{ if (r.mp) st.picks[r.k] = r.mp; }); save(); render(); });
+  $("#share").addEventListener("click", ()=>{ const h = "#s=" + Object.entries(st.picks).map(([k,v])=>`${k}:${v}`).join(",");
+    const url = location.origin + location.pathname + location.search + h; history.replaceState(null, "", h);
+    const done = () => { $("#share").textContent = "Link copied"; setTimeout(()=>$("#share").textContent = "Copy share link", 1800); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, ()=>prompt("Copy this link", url)); else prompt("Copy this link", url); });
+  // league changes from the badge or the quick bar redraw in place
+  window.addEventListener("pa:league-apply", e=>{ if (!DB) return; e.preventDefault(); S = e.detail.S; render(); });
+
+  Promise.all([PAData.load("../"), fetch("data/custom_mock_model.json").then(r=>r.ok ? r.json() : null).catch(()=>null)]).then(([db, m])=>{
+    if (!db || !db.E || !m || !window.TVAGE) { const er = $("#err"); er.hidden = false; er.textContent = "The model data did not load. Try again in a minute."; return; }
+    DB = db; M = m; S = window.PALeague.load();
+    const F = m.fields; rows = m.players.map(a=>{ const r = {}; F.forEach((f,i)=>r[f] = a[i]); r.k = slug(r.n, r.p); r.qk = PAData.norm(r.n+" "+(r.sc||"")); return r; });
+    document.querySelectorAll("#model button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.m===st.model));
+    $("#asof").textContent = `Model export ${m.made}. Values: ${db.E.asof}`;
+    render();
+  });
+})();
+</script>
+</body></html>

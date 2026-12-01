@@ -22,6 +22,7 @@
 - [Dynasty and redraft trade values](https://kylemschyma.github.io/prospect-actuary/trade-values/): values for your league settings
 - [Pre-draft prospect grades](https://kylemschyma.github.io/prospect-actuary/pre-draft/): college-only model, 2010-2026 classes plus the 2027 class
 - [Post-draft prospect grades](https://kylemschyma.github.io/prospect-actuary/post-draft/): adds draft slot and landing spot; 2027 mock draft
+- [Custom Mock](https://kylemschyma.github.io/prospect-actuary/custom-mock/): a visitor's own 2027 draft picks (or College / UDFA) through the post-draft model, computed in the browser; scenarios, not our rankings
 - [2027 top 24 rookies](https://kylemschyma.github.io/prospect-actuary/rookie-rankings/) and [ranks 25-48](https://kylemschyma.github.io/prospect-actuary/rookie-rankings-3-4/)
 - [Breakout Watch](https://kylemschyma.github.io/prospect-actuary/buy-sell/): usage-based breakout candidates
 - [Trade calculator](https://kylemschyma.github.io/prospect-actuary/trade-calculator/)
