@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T16:24Z",
+ "built": "2026-12-01T16:57Z",
  "values": {
   "asof": "2026 stats through week 12. Updated December 01, 2026.",
   "players": 596,
@@ -41,9 +41,9 @@
    "updated": "2026-11-25"
   },
   "post-draft/data/pd_post_2027_mock_grades.csv": {
-   "sha": "65f9363652",
-   "bytes": 46938,
-   "updated": "2026-11-25"
+   "sha": "f38c5f540c",
+   "bytes": 44493,
+   "updated": "2026-12-01"
   },
   "pre-draft/data/rookie_board_values.csv": {
    "sha": "a2af236854",
