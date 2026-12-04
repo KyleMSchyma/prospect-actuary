@@ -99,6 +99,7 @@ details.how p,details.how li{max-width:78ch;font-size:.9rem;color:var(--ink-2)}
   <p class="muted small" id="asof"></p>
 </details>
 </div>
+<script src="../shared/ppg-range.js"></script>
 <script src="../shared/data.js"></script>
 <script>
 (function(){
@@ -199,7 +200,7 @@ details.how p,details.how li{max-width:78ch;font-size:.9rem;color:var(--ink-2)}
         <td data-l="Grade">${same ? og : `<span class="was">${o.g||"—"}</span><span class="arrow">→</span>${c.kind==="C"||c.kind==="U" ? `<span class="chip">${c.g}</span>` : chip(c.g)}`}</td>
         <td class="r num" data-l="P(top tier)">${pair(o.q&&o.q[0], c.q&&c.q[0], pct, same)}</td>
         <td class="r num" data-l="P(any tier)">${pair(o.q&&o.q[2], c.q&&c.q[2], pct, same)}</td>
-        <td class="r num" data-l="Proj. PPG">${pair(o.ppg, c.ppg, x=>x==null?"—":x.toFixed(1), same)}</td>
+        <td class="r num" data-l="Proj. PPG">${pair(o.ppg, c.ppg, x=>x==null?"—":x.toFixed(1), same)}${c.ppg!=null && window.PARange ? PARange.html("post", r.p, c.ppg) : ""}</td>
         <td class="r num" data-l="Value">${same ? fmtV(r.cv) : `<span class="was">${fmtV(r.ov)}</span><span class="arrow">→</span><b>${fmtV(r.cv)}</b> <span class="small">${fmtD((r.cv||0)-(r.ov||0))}</span>`}</td>
         <td class="r num" data-l="Pick slot">${pair(r.oslot||"—", r.cslot||"—", x=>x, r.oslot===r.cslot)}</td></tr>`; }).join("") || `<tr><td colspan="9" class="muted">No prospects match.</td></tr>`;
     // rookie picks
