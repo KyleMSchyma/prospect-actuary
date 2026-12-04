@@ -560,6 +560,27 @@ body.pa-wb-on{padding-bottom:var(--wb-h,0px)}
 .pa-sodds{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pa-podds{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px}
 .pa-podds>span{display:inline-flex;flex-direction:column;gap:2px;min-width:64px}
+/* tier odds legend + tap for meaning (Kyle 2026-12-04): E/S/F/B chips, key line, explainer that opens on tap */
+.pa-tkw{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pa-tk{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--muted)}
+.pa-tk:hover,.pa-tk[aria-expanded=true]{color:var(--accent-2);text-decoration-color:currentColor}
+.pa-tk:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px;border-radius:3px}
+.pa-tks{display:inline-flex;flex-wrap:wrap;gap:2px 10px;font-size:.78rem}
+.pa-tks .pa-tk{min-height:24px}
+.pa-tkl{font-size:.72rem;color:var(--muted)}
+.pa-tkl .pa-tkq{color:var(--accent-2)}
+.pa-tbar-leg .pa-tk{display:inline-flex;align-items:center;gap:4px;min-height:28px}
+.pa-tbar-leg .pa-tk i{margin-right:1px}
+.pa-tkh{font-size:.72rem}
+.pa-tbar-leg .pa-tkh{flex-basis:100%}
+.pa-tkx{display:flex;flex-direction:column;gap:4px;margin-top:4px;padding:8px 10px;border:1px solid var(--line-2);border-radius:6px;background:var(--panel-2);font-size:.78rem;color:var(--ink-2);line-height:1.35;cursor:default}
+.pa-tkx[hidden]{display:none}
+.pa-tkx .li{display:block;padding:1px 4px;border-radius:4px}
+.pa-tkx .li.on{background:var(--panel);outline:1px solid var(--line-2)}
+.pa-tkx i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.pa-tkx a{color:var(--accent-2)}
+.pa-podds+.pa-tkw{margin-top:4px}
+@media (max-width:760px){ .pa-tks .pa-tk{min-height:32px} .pa-tbar-leg .pa-tk{min-height:36px} }
 /* search filters (UX spec M2) */
 .pa-fl{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:4px}
 /* research polish (UX spec M6): calibration chart + benchmark strip on the guide, snapshot explorer */

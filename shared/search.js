@@ -87,8 +87,8 @@
     const HZ = window.PAHorizon, vo = V && V.kind==="nfl" && HZ && HZ.vet ? HZ.vet(p.gsis, tvp && tvp.n, p.pos) : null;
     const pr = !vo && HZ && (p.proj || (p.cls && p.cls >= 2026)) ? (p.proj && R.board ? R.board : (R.post || R.mock || R.pre)) : null;
     const po = pr ? HZ.fromCum(pr.p_top, pr.p_top2, pr.p_any) : null;
-    if (po) rows.push(["Years 1-3", `<span class="pa-sodds">${HZ.bar(po, p.pos)}<span class="muted small">${HZ.round100(po).map((x,i)=>`${HZ.NAMES[i][0]} ${x}%`).join(" · ")}</span></span>`]);
-    if (vo) rows.push([`${HZ.vetSeason()} odds`, `<span class="pa-sodds">${HZ.bar(vo, p.pos)}<span class="muted small">${HZ.round100(vo).map((x,i)=>`${HZ.NAMES[i][0]} ${x}%`).join(" · ")}</span></span>`]);
+    if (po) rows.push(["Years 1-3", HZ.odds ? HZ.odds(po, p.pos, "pro") : HZ.bar(po, p.pos)]);
+    if (vo) rows.push([`${HZ.vetSeason()} odds`, HZ.odds ? HZ.odds(vo, p.pos, "vet") : HZ.bar(vo, p.pos)]);
     else if (V && V.kind==="prospect") rows.push(["Value", `Projected <b class="num">${fmt(V.d)}</b>${V.slot?` <span class="muted">≈ pick ${V.slot}</span>`:""}`]);
     else if (p.proj) rows.push(["Value", `<span class="muted">Priced through the 2027 rookie picks until he is drafted</span>`]);
     else if (p.cls && p.cls >= 2016) rows.push(["Value", `<span class="muted">Not in the trade values (retired, unsigned, or not valued yet)</span>`]);
@@ -169,7 +169,8 @@
       else if (e.key==="Enter"){ if (!box.hidden && items.length){ e.preventDefault(); go(sel); } }
       else if (e.key==="Escape"){ close(); input.blur(); }
     });
-    box.addEventListener("mousedown", e=>{ const w = e.target.closest("button[data-wb]");
+    box.addEventListener("mousedown", e=>{ if (e.target.closest(".pa-tk")) { e.preventDefault(); return; }   // tier meaning opens on click (shared/horizon.js), card stays put
+      const w = e.target.closest("button[data-wb]");
       if (w) { e.preventDefault(); if (window.PAWork) window.PAWork.click(w); return; }   // tray buttons keep the results open
       if (e.target.closest("a")) return; const el = e.target.closest("[data-j]"); if (el){ e.preventDefault(); go(+el.dataset.j); } });
     input.addEventListener("blur", ()=>setTimeout(close, 180));
