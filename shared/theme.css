@@ -49,6 +49,7 @@ a:hover{color:var(--accent)}
 b,strong{color:var(--ink);font-weight:600}
 .eyebrow{font-family:var(--f-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--accent)}
 .muted{color:var(--muted)} .small{font-size:.85rem} .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.ppr{display:block;font-size:.72rem;color:var(--muted);white-space:nowrap;line-height:1.2;cursor:help} /* Proj. PPG 80% likely range (shared/ppg-range.js) */
 .lede{color:var(--ink-2)}
 code{font-family:var(--f-mono);font-size:.88em;background:var(--panel-2);padding:1px 5px;border-radius:4px}
 hr{border:none;border-top:1px solid var(--line)}
