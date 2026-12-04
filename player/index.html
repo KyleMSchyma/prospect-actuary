@@ -331,8 +331,8 @@ if (V && V.kind==="nfl" && window.DD) {
       <div class="pills"><span id="sumWk"></span>${mk}</div>
       ${nfl ? `<div class="hzrow"><div id="sumHz"></div><span class="small muted" id="sumHzD"></span></div>` : ""}
     </div><div class="r">
-      ${vodds ? `<div class="small"><b>Chances, not verdicts:</b> <span class="muted">his ${vs} season finish (next season)</span></div>${HZ.bar(vodds, p.pos, {big:true})}` : ""}
-      ${odds ? `<div class="small"${vodds?' style="margin-top:8px"':""}>${vodds ? "" : "<b>Chances, not verdicts:</b> "}<span class="muted">${vodds ? "Draft model: " : ""}fantasy tier in years 1-3 (${esc(oddsSrc)})</span></div>${HZ.bar(odds, p.pos, {big:true})}` : ""}
+      ${vodds ? `<div class="small"><b>Chances, not verdicts:</b> <span class="muted">his ${vs} season finish (next season)</span></div>${HZ.bar(vodds, p.pos, {big:true, ctx:"vet"})}` : ""}
+      ${odds ? `<div class="small"${vodds?' style="margin-top:8px"':""}>${vodds ? "" : "<b>Chances, not verdicts:</b> "}<span class="muted">${vodds ? "Draft model: " : ""}fantasy tier in years 1-3 (${esc(oddsSrc)})</span></div>${HZ.bar(odds, p.pos, {big:true, ctx:"pro"})}` : ""}
       <div class="badges">${badges.map(([t,d])=>`<span class="badge"><b>${t}</b> ${esc(d)}</span>`).join("")}</div>
     </div></section>
     <details class="pa-t2" id="t2"><summary>See actuarial breakdown</summary><div class="in" id="t2in"></div></details>`;
@@ -369,7 +369,7 @@ if (V && V.kind==="nfl" && window.DD) {
   function links(){ return `<p class="small t2links"><a href="#" data-goto="comparabl">Comparables on this page ↓</a> · <a href="../guide/#points-over-replacement">Points over replacement</a> · <a href="../guide/#credibility">Credibility</a> · <a href="../guide/#survival-aging">Aging and survival</a> · <a href="../guide/#present-value">How seasons add up</a> · <a href="../guide/#tier-definitions">Tier definitions</a> →</p>`; }
   if (!pv) { const T = TIER[p.pos], r = odds ? HZ.round100(odds) : null;
     $("t2in").innerHTML = (r ? `<div class="tablebox"><table><thead><tr><th>Outcome</th><th>Means</th><th class="r">Chance</th></tr></thead><tbody>` +
-      HZ.NAMES.map((n,i)=>`<tr><td>${n}</td><td>${i<3 ? `at least one top-${T[i]} ${p.pos} season in years 1-3` : `no top-${T[2]} ${p.pos} season in years 1-3`}</td><td class="r num">${r[i]}%</td></tr>`).join("") + `</tbody></table></div>` : "") +
+      HZ.NAMES.map((n,i)=>`<tr><td>${n}</td><td>${HZ.defs ? HZ.defs(p.pos, "pro")[i] : n}</td><td class="r num">${r[i]}%</td></tr>`).join("") + `</tbody></table></div>` : "") +
       `<p class="note">Rookie values are priced like 2027 picks: each tier's chance times what past players in that tier scored over their first seasons, above your league's replacement level, adjusted for age. All of it is future value, so there is no Win-Now part.</p>` + links(); }
   if (nfl) HZ.toggle($("sumHz"), draw);
   draw();

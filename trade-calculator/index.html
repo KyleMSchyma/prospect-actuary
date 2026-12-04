@@ -346,7 +346,7 @@ function drawHz(){
       const np = P.filter(x=>x.k==="pl").length, nk = P.length - np;
       const what = [np ? `${np} player${np>1?"s":""} (${HZ.vetSeason()} season)` : "", nk ? `${nk} 2027 pick${nk>1?"s":""} (years 1-3)` : ""].filter(Boolean).join(" + ");
       odds = `<br>${what}: <b>${Math.round(100*one)}%</b> chance at least one is Elite or Starter; expected <b>${ex.toFixed(1)}</b> Elite/Starter assets.` +
-        `<span class="pa-podds">${P.map(x=>`<span title="${esc(x.n)}">${HZ.bar(x.q, x.p)}<span class="muted small">${esc(x.n.length>14 ? x.n.slice(0,13)+"…" : x.n)}</span></span>`).join("")}</span>`; }
+        `<span class="pa-podds">${P.map(x=>`<span title="${esc(x.n)}">${HZ.bar(x.q, x.p)}<span class="muted small">${esc(x.n.length>14 ? x.n.slice(0,13)+"…" : x.n)}</span></span>`).join("")}</span>` + (HZ.key ? HZ.key() : ""); }
     return `<div><b>${lab}:</b> <span class="tag">${tag[0]}</span><br><span class="muted">${tag[1]}</span>${odds}</div>`; };
   $("hzBody").innerHTML = `<div class="split"><span></span><span class="h">Win-Now<br>rest of 2026</span><span class="h">Rebuild<br>2027-2031</span><span class="h">Balanced<br>all</span>${row("You give", a, "--sideA")}${row("You get", b, "--sideB")}</div>${vline}` +
     `<div class="pkg">${pkg(A, "You give")}${pkg(B, "You get")}</div>` +

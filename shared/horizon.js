@@ -67,13 +67,58 @@
   }
   const vetSeason = () => (window.TVT && window.TVT.season) || 2027;
   const COL = ["var(--tE)","var(--tS)","var(--tF)","var(--tB)"];
+  const LET = ["E","S","F","B"];
+  // What each tier means (Kyle 12-04: legend + tap for meaning). ctx "vet" = an NFL player's next-season finish,
+  // "pro" = a prospect's / 2027 pick's best finish in years 1-3, anything else = all positions (mixed packages).
+  // The odds are exclusive: Starter is a best finish of QB9-16, not "top 16 or better".
+  const rng = (pos, i) => { const T = TIERS[pos]; return i===0 ? `${pos}1-${T[0]}` : `${pos}${T[i-1]+1}-${T[i]}`; };
+  function defs(pos, ctx){
+    const T = TIERS[pos];
+    if (!T) return [0,1,2,3].map(i => i<3 ? ["QB","RB","WR","TE"].map(q=>rng(q, i)).join(" · ") : "below QB24 · RB24 · WR36 · TE18, or no season");
+    if (ctx==="vet") return [0,1,2,3].map(i => i<3 ? `finishes ${rng(pos, i)} next season (${vetSeason()})` : `finishes outside the top ${T[2]} ${pos} next season, or misses it`);
+    return [0,1,2,3].map(i => i<3 ? `best season in years 1-3 is ${rng(pos, i)}` : `no top-${T[2]} ${pos} season in years 1-3`);
+  }
+  function explain(pos, ctx, r){
+    const D = defs(pos, ctx), known = !!TIERS[pos];
+    const head = !known ? "What the tiers mean" : ctx==="vet" ? `${pos} odds: next season's finish` : `${pos} odds: best finish in years 1-3`;
+    const tail = !known ? "NFL players: next season's finish. 2027 picks and prospects: best finish in years 1-3." : "Chances, not verdicts. The four add up to 100%.";
+    return `<span class="pa-tkx" hidden><b>${head}</b>` + NAMES.map((n,i)=>`<span class="li" data-i="${i}"><i style="background:${COL[i]}"></i><b>${LET[i]} = ${n}</b>: ${D[i]}${r ? ` <b class="num">${r[i]}%</b>` : ""}</span>`).join("") +
+      `<span class="muted">${tail} <a href="${window.PA_ROOT||""}guide/#tier-definitions">Tier definitions</a></span></span>`;
+  }
+  const tipOf = (D, i) => `${NAMES[i]}: ${D[i]}`;
   function bar(P, pos, opt){
     if (!P) return "";
-    const r = round100(P), T = TIERS[pos] || [], big = opt && opt.big;
+    const r = round100(P), big = opt && opt.big, ctx = opt && opt.ctx, D = defs(pos, ctx);
     const tip = NAMES.map((n,i)=>`${n} ${r[i]}%`).join(" · ");
     const segs = r.map((v,i)=>v>0 ? `<i style="width:${v}%;background:${COL[i]}"></i>` : "").join("");
-    const leg = big ? `<div class="pa-tbar-leg">${NAMES.map((n,i)=>`<span><i style="background:${COL[i]}"></i>${n} <b class="num">${r[i]}%</b>${i<3 && T[i] ? ` <span class="muted">top ${pos}${T[i]}</span>` : i===3 ? ` <span class="muted">no tier season</span>` : ""}</span>`).join("")}</div>` : "";
-    return `<div class="pa-tbar${big?" big":""}" role="img" aria-label="${tip}" title="${tip}">${segs}</div>${leg}`;
+    const b = `<div class="pa-tbar${big?" big":""}" role="img" aria-label="${tip}" title="${tip}">${segs}</div>`;
+    if (!big) return b;
+    const leg = `<div class="pa-tbar-leg">${NAMES.map((n,i)=>`<button type="button" class="pa-tk" data-i="${i}" aria-expanded="false" title="${tipOf(D, i)}"><i style="background:${COL[i]}"></i>${n} <b class="num">${r[i]}%</b></button>`).join("")}<span class="muted pa-tkh">tap a tier for what it means</span></div>`;
+    return `<div class="pa-tkw">${b}${leg}${explain(pos, ctx, r)}</div>`;
   }
-  window.PAHorizon = {H, TIERS, NAMES, load, save, split, pick, label, desc, toggle, round100, fromCum, bar, vet, vetSeason};
+  // compact odds for search rows: bar + tappable "E 11%" chips + a one-line key + the tap-open explainer
+  function odds(P, pos, ctx){
+    if (!P) return "";
+    const r = round100(P), D = defs(pos, ctx);
+    return `<span class="pa-tkw"><span class="pa-sodds">${bar(P, pos)}<span class="pa-tks">` +
+      r.map((x,i)=>`<button type="button" class="pa-tk" data-i="${i}" aria-expanded="false" title="${tipOf(D, i)}">${LET[i]} <b class="num">${x}%</b></button>`).join("") +
+      `</span></span><span class="pa-tkl">E Elite · S Starter · F Flex · B Bench · <button type="button" class="pa-tk pa-tkq" data-i="-1" aria-expanded="false">tap a letter for what it means</button></span>${explain(pos, ctx, r)}</span>`;
+  }
+  // a key with no percentages (packages that mix positions)
+  function key(pos, ctx){
+    const D = defs(pos, ctx);
+    return `<span class="pa-tkw"><span class="pa-tkl pa-tbar-leg">${NAMES.map((n,i)=>`<button type="button" class="pa-tk" data-i="${i}" aria-expanded="false" title="${tipOf(D, i)}"><i style="background:${COL[i]}"></i>${n}</button>`).join("")}<span class="muted pa-tkh">tap a tier for what it means</span></span>${explain(pos, ctx)}</span>`;
+  }
+  // one delegated handler: tap (or click / Enter) a tier opens its meaning; tap it again to close. Works on phones,
+  // where title= hover text never shows.
+  document.addEventListener("click", e=>{
+    const b = e.target && e.target.closest ? e.target.closest(".pa-tk") : null; if (!b) return;
+    const w = b.closest(".pa-tkw"), x = w && w.querySelector(".pa-tkx"); if (!x) return;
+    e.preventDefault(); e.stopPropagation();
+    const i = b.dataset.i, shut = !x.hidden && x.dataset.i===i;
+    x.hidden = shut; x.dataset.i = i;
+    x.querySelectorAll(".li").forEach(li=>li.classList.toggle("on", !shut && li.dataset.i===i));
+    w.querySelectorAll(".pa-tk").forEach(t=>t.setAttribute("aria-expanded", String(!shut && t.dataset.i===i)));
+  }, true);
+  window.PAHorizon = {H, TIERS, NAMES, load, save, split, pick, label, desc, toggle, round100, fromCum, bar, odds, key, defs, vet, vetSeason};
 })();
