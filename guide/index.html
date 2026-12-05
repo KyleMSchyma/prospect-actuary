@@ -48,7 +48,7 @@ th{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-sp
   <p class="lead">What each Prospect Actuary model predicts, what the final model is, what drives it, and how to explain it to someone who doesn't do statistics. It covers the <a href="../pre-draft/">Pre-Draft Player Grades</a> , the <a href="../post-draft/">Post-Draft Player Grades</a> and the <a href="../trade-values/">Trade Values</a> (Redraft and Dynasty sheets).</p>
   <nav class="contents" aria-label="Contents">
     <div><span class="lbl">Start here</span><a href="#short">The short version</a><a href="#ideas">Shared ideas</a></div>
-    <div><span class="lbl">Rookie grades</span><a href="#model">The pre-draft model</a><a href="#pre">Pre-draft grades</a><a href="#post">Post-draft grades</a><a href="#value">The Value column</a></div>
+    <div><span class="lbl">Rookie grades</span><a href="#model">The pre-draft model</a><a href="#pre">Pre-draft grades</a><a href="#postmodel">The post-draft model</a><a href="#post">Post-draft grades</a><a href="#value">The Value column</a></div>
     <div><span class="lbl">Trade</span><a href="#redraft">Redraft values</a><a href="#dynasty">Dynasty values and 2027 picks</a><a href="#market">Market check</a></div>
     <div><span class="lbl">Background</span><a href="#calibration">Do the odds hold up?</a><a href="#limits">Limits and what we rely on</a><a href="#actuarial">Actuarial ideas behind it</a></div>
   </nav>
@@ -100,12 +100,29 @@ th{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-sp
   <p><a href="../pre-draft/">Open the Pre-Draft Player Grades →</a></p>
 </section>
 
-<section id="post">
+<section id="postmodel">
   <div class="eyebrow">3</div>
+  <h2>The post-draft (draft-pick) model</h2>
+  <p><b>What it predicts.</b> Once the draft is over, each drafted player's chance of a top, top-two and any-tier season in his first three NFL years. It's trained on every QB, RB, WR and TE drafted from 2010-2023 (about 160 to 450 per position), so it only answers "how good will this drafted player be", not "will he be drafted". It uses everything the pre-draft model sees plus the draft pick, the combine and the landing spot.</p>
+  <h3>Final model in plain words</h3>
+  <p class="explain"><b>How to explain it:</b> "Start with where the NFL picked him. That's most of the answer. Then nudge it up or down for the few college and combine facts the draft tends to under-price, and for how much work is open on his new team."</p>
+  <ul>
+    <li>All four positions: one ordered elastic net. Picture a ladder with rungs at top 8, top 16 and top 24 (top 6, 12 and 18 for TEs; top 12, 24 and 36 for WRs). One score per player says how high up the ladder he's likely to climb, which keeps his chances of each tier in order.</li>
+    <li>It starts from 34 to 55 inputs per position: college production, age, breakout age, recruiting, combine results, the draft pick and the landing spot. The elastic net keeps only 9 to 14 of them. Everything else turns out to be already priced into where he was drafted.</li>
+    <li>The draft pick enters as its log, because the gap between picks 1 and 10 matters far more than the gap between 150 and 160. Draft rounds, buckets of picks and smooth curves were all tested in its place, and none beat the log of the pick on players the model hadn't seen.</li>
+    <li>A player who skipped a combine drill gets the average for his position plus a "didn't test" flag, so a missing 40 time doesn't count as a slow one.</li>
+  </ul>
+  <p><b>Key drivers.</b> The draft pick, by a wide margin: it carries 38% to 64% of the model's weight at each position. For an RB, the chance of a top-24 season falls from 88% at pick 10 to 61% at pick 32, 26% at pick 100 and 13% at pick 200. After the pick: QB completion % and rushing yards, and becoming a starter young (QB is where college stats add the most); RB catches; WR youth (an early breakout, declaring early), and almost nothing else; TE recruiting rating, share of his team's catches and a quick 3-cone.</p>
+  <p><b>Landing spot.</b> The model measures how much of last year's work left the new team (targets, touches or pass attempts) and how good the players he has to beat are. It helps a little for RBs and TEs and not at all for WRs. A separate cause-and-effect study agrees it's real but modest: an open depth chart adds about 0.7 PPR points per team game in the rookie year (nothing for QBs), while most of the apparent landing-spot effect is really draft capital (teams with open jobs spend higher picks on the position).</p>
+  <p><b>2027 players.</b> Nobody in the 2027 class has been drafted, so players in our own 2027 mock draft take the mock pick and mock team as their draft capital and landing spot, and are treated as average combine testers. Scored the same way, the 2024-2026 drafted players line up closely with their real post-draft scores (rank correlation 0.92 to 0.98 by position).</p>
+</section>
+
+<section id="post">
+  <div class="eyebrow">4</div>
   <h2>Post-draft player grades</h2>
   <p class="explain"><b>How to explain it:</b> "The pre-draft grade is what the college stats say. The post-draft grade adds what the NFL said with its pick. When they disagree, history sides with the pick more often, but not all the way: a pre-draft A who slides in the draft still beats his new grade, so the mixed draft model gives him a boost."</p>
   <p><b>What it is.</b> The same A+ to D board for every drafted player from 2010-2026, but built from the post-draft model: the college profile plus draft pick and landing spot (how much target, touch or attempt share the new team has open, and how good the incumbents are). It sits next to the pre-draft grade, so you can see how much draft capital moved each player and each class. 2027 isn't on it because nobody has been drafted.</p>
-  <p><b>Final model in plain words.</b> An ordered model: picture a ladder with rungs at top 8, top 16 and top 24 (top 6, 12 and 18 for TEs; top 12, 24 and 36 for WRs). One score per player says how high up the ladder he's likely to climb. It's fit as an elastic net, and the biggest single input is the draft pick (as its log, because the gap between picks 1 and 10 matters far more than between 150 and 160).</p>
+  <p><b>The model behind it.</b> The post-draft model above: draft pick first, then the few college, combine and landing-spot facts the pick under-prices. <a href="#postmodel">How it works ↑</a></p>
   <p><b>The result.</b> Post-draft A+ players hit 91% of the time, A 54%, B 39%, C 11% and D 3%. Unlike the pre-draft grade, it separates the bottom too. It also ranks players within a class better (average rank correlation 0.49-0.61 vs 0.31-0.45). For QBs it beats draft slot alone; for RBs, WRs and TEs it's about the same as draft slot. Big risers include Carson Wentz (D to A), Doug Martin (D to A) and Travis Kelce (C to B); big fallers are mostly late picks with strong college numbers, such as Alex Collins (A to C).</p>
   <p id="mixed"><b>The mixed draft model.</b> The grades on the post-draft page come from the post-draft model plus one correction for "fallers": players whose pre-draft grade was A+ or A (top 15%) but whose post-draft grade fell below A. From 2010-2023 there were 75 of them. They reached a fantasy tier 40% of the time, while the post-draft model gave them about 25%, so the draft pick pulled them down too far. The mixed model multiplies a faller's odds of each tier by a bump fit on those results (about 3x for the top tier, 2x for the others). Tested class by class on players it never saw, it brought fallers to 41% and improved accuracy in 10 of 14 classes. Everyone else keeps the post-draft chances. The post-draft page has a switch for Pre-draft, Post-draft and Mixed, so you can compare all three. Fallers show a "mixed" tag, and their Value and rookie-pick values use the mixed chances. It rests on 75 players, so treat it as promising rather than proven.</p>
   <h3 id="value">Comparing across positions: the Value column</h3>
@@ -118,7 +135,7 @@ th{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-sp
 
 <div class="part">Trade</div>
 <section id="redraft">
-  <div class="eyebrow">4</div>
+  <div class="eyebrow">5</div>
   <h2>Redraft Trade Values</h2>
   <p class="explain"><b>How to explain it:</b> "How many more points will this player give me than a waiver pickup, for the rest of the year? Add up both sides of a trade and the bigger number wins."</p>
   <p><b>What it is.</b> A trade value for every QB, RB, WR and TE for the rest of the 2026 season only, on a 100,000-point scale where values add up: two players together are worth the sum of their values.</p>
@@ -135,7 +152,7 @@ th{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-sp
 </section>
 
 <section id="dynasty">
-  <div class="eyebrow">5</div>
+  <div class="eyebrow">6</div>
   <h2>Dynasty Trade Values</h2>
   <p class="explain"><b>How to explain it:</b> "It's how an insurer values a pension. Each future season is a payment, weighted by the chance he's still producing to collect it. Young players earn value from their runway, older stars from what they're doing now."</p>
   <p><b>What it is.</b> The same idea stretched over the rest of 2026 and the next five seasons (2027-2031), on the same adding-up 100,000-point scale.</p>
