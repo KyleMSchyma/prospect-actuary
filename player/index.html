@@ -64,6 +64,7 @@
 <script src="../trade-values/data/cred.js"></script>
 <script src="../trade-values/data/agetab.js"></script>
 <script src="../value-research/data/dd.js"></script>
+<script src="../trade-values/data/career.js"></script>
 <script src="../shared/league.js"></script>
 <script src="../shared/engine.js"></script>
 <script src="../shared/data.js"></script>
@@ -360,7 +361,17 @@ if (V && V.kind==="nfl" && window.DD) {
     g += `<text x="${W-pr2+2}" y="${pt-12}" class="ax">games</text></svg>`;
     $("t2in").innerHTML = `<div class="small" style="margin-bottom:4px"><span class="key kb"></span> Share of his dynasty value from each season <span class="key kl"></span> Expected games that season (right scale)</div>${g}
       <p class="note">*Rest of 2026. Each season's bar already weighs his projected points over your league's replacement player by the chance he is still playing and healthy, and by how far away the season is (the same dynasty value as the tables). Expected games fall with age because the chance of still playing falls.${V.row.s30!=null ? ` Chance he is still playing in 2030: ${Math.round(100*V.row.s30)}%.` : ""}${V.row.cppg!=null ? ` Credible PPG now: ${f1(V.row.cppg)} (a blend of this season and his history; it trusts this season more as games add up).` : ""}${cr && cr[1] > 0 ? ` In the reference league: ${f1(cr[3])} PPG in ${cr[1]} games this season x ${Math.round(100*cr[0])}% + ${cr[4]!=null ? f1(cr[4]) : "prior"} history x ${100-Math.round(100*cr[0])}%, where this season's weight is games / (games + ${window.TVC.k[p.pos] ? window.TVC.k[p.pos][0] : "k"}), smoothed week to week.` : ""}</p>
-      ${vetTable()}${links()}`;
+      ${vetTable()}${careerTable()}${links()}`;
+  }
+  // Career odds by season (multi-state chain, Kyle 2026-12-05): chance of each career state 2027-2031.
+  // window.TVCO.r[gsis] = [name, pos, [Start x5, Bench x5, Part x5, Out x5]] (trade-values/data/career.js, dv_13 / dv_12).
+  function careerTable(){ const C = window.TVCO; const r = nfl && C && C.r && p.gsis ? C.r[p.gsis] : null; if (!r || !r[2]) return "";
+    const a = r[2], yrs = C.seasons, n = yrs.length, L = ["Starter","Bench","Part season","Out"],
+          M = [`plays half his team's games and scores at or above the ${p.pos}${({QB:24,RB:24,WR:36,TE:12})[p.pos]||""} line per game`, "plays half the games, scores below that line", "plays under half the games (hurt, suspended or a part-time role)", "out of the league: no games that season (including retired)"];
+    const pc = x => Math.round(100*x)+"%";
+    return `<div class="small" style="margin:12px 0 4px"><b>Career odds by season</b> (${yrs[0]}-${yrs[n-1]})</div><div class="tablebox"><table><thead><tr><th>State</th>${yrs.map(y=>`<th class="r">'${String(y).slice(2)}</th>`).join("")}</tr></thead><tbody>` +
+      L.map((l,i)=>`<tr><td title="${M[i]}">${l}</td>${yrs.map((y,t)=>`<td class="r num">${pc(a[i*n+t])}</td>`).join("")}</tr>`).join("") +
+      `</tbody></table></div><p class="note">From the multi-state career model: each season a player is a starter, on the bench, in a part season or out, and the chance of moving between them depends on his position, age, credible PPG, draft slot and role. A part season counts as a starter who missed time when he had a starter's role in the games he played (snap share, depth chart, quarterback starts, or production), so an injured star keeps starter-like odds. The same model sets the expected games in his dynasty value and the "still playing in 2030" chance (Starter + Bench + Part season).</p>`;
   }
   function vetTable(){ if (!vodds) return ""; const T = TIER[p.pos], r = HZ.round100(vodds);
     return `<div class="small" style="margin:10px 0 4px"><b>Next season (${vs}) finish odds</b></div><div class="tablebox"><table><thead><tr><th>Outcome</th><th>Means</th><th class="r">Chance</th></tr></thead><tbody>` +
