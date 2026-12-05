@@ -1,7 +1,7 @@
 {
- "built": "2026-12-03T16:58Z",
+ "built": "2026-12-05T03:07Z",
  "values": {
-  "asof": "2026 stats through week 12. Updated December 01, 2026.",
+  "asof": "2026 stats through week 12. Updated December 04, 2026.",
   "players": 596,
   "scale": "100,000 = most valuable player on each sheet; values add",
   "model": "Trade values: credibility-weighted PPG over replacement x expected games; dynasty through 2031 with aging, survival, stop-loss upside and 15%/yr discount; status-based expected games (injury report, depth chart). Weekly R build with 6 output gates.",
@@ -46,14 +46,14 @@
    "updated": "2026-12-01"
   },
   "pre-draft/data/rookie_board_values.csv": {
-   "sha": "a2af236854",
+   "sha": "6dc3804b9d",
    "bytes": 264023,
-   "updated": "2026-12-01"
+   "updated": "2026-12-04"
   },
   "trade-values/data/tv.js": {
-   "sha": "f46e3e2411",
-   "bytes": 908619,
-   "updated": "2026-12-01"
+   "sha": "baf0784eed",
+   "bytes": 909866,
+   "updated": "2026-12-04"
   },
   "value-research/data/dd.js": {
    "sha": "a4580300a9",
