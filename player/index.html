@@ -62,6 +62,7 @@
 <script src="../trade-values/data/tv.js"></script>
 <script src="../trade-values/data/vt.js"></script>
 <script src="../trade-values/data/cred.js"></script>
+<script src="../shared/vet-range.js"></script>
 <script src="../trade-values/data/agetab.js"></script>
 <script src="../value-research/data/dd.js"></script>
 <script src="../shared/league.js"></script>
@@ -323,6 +324,9 @@ if (V && V.kind==="nfl" && window.DD) {
   const cr = nfl && window.TVC && p.gsis ? window.TVC.r[p.gsis] : null;
   if (cr && cr[1] > 0) badges.push(["Credibility", `this season counts ${Math.round(100*cr[0])}% (${cr[1]} games), his history ${100-Math.round(100*cr[0])}%${cr[2] ? ` (${cr[2]} past games)` : ""}`]);
   else if (cr) badges.push(["Credibility", "no 2026 games yet: his PPG is all history and draft slot"]);
+  // rest-of-2026 PPG likely range (80%), R93 (shared/vet-range.js, Kalman uncertainty; centre = credible PPG in your league)
+  const vr = nfl && cr && window.PAVetRange && V.row.cppg!=null && V.row.parts && V.row.parts[0] ? window.PAVetRange.range(p.pos, V.row.cppg, cr[4]!=null ? cr[4] : cr[5], cr[5], window.PAVetRange.week(window.TV && window.TV.asof), cr[1], V.row.parts[0].g) : null;
+  if (vr) badges.push(["Rest of 2026", `likely ${f1(vr[0])}–${f1(vr[1])} PPG in the games he plays (80% range around his credible ${f1(V.row.cppg)})`]);
   if (nfl && V.row.s30!=null) badges.push(["Survival", `${Math.round(100*V.row.s30)}% chance he is still playing in 2030`]);
   const mk = MKT==null ? "" : MKT===0 ? `<span class="pill">Same rank as the market</span>` :
     `<span class="pill ${MKT>0?"up":"down"}" title="Our dynasty rank vs Dynasty Daddy, fixed 12-team superflex 0.5 PPR league">${MKT>0?"+":""}${MKT} ranks vs market</span>`;
