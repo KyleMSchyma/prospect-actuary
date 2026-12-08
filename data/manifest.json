@@ -1,16 +1,16 @@
 {
- "built": "2026-12-05T03:07Z",
+ "built": "2026-12-08T14:52Z",
  "values": {
-  "asof": "2026 stats through week 12. Updated December 04, 2026.",
-  "players": 596,
+  "asof": "2026 stats through week 13. Updated December 08, 2026.",
+  "players": 608,
   "scale": "100,000 = most valuable player on each sheet; values add",
   "model": "Trade values: credibility-weighted PPG over replacement x expected games; dynasty through 2031 with aging, survival, stop-loss upside and 15%/yr discount; status-based expected games (injury report, depth chart). Weekly R build with 6 output gates.",
   "projected": "Projections for the rest of 2026 and 2027-2031; 2026 games played so far are actual."
  },
  "prospects": {
   "pre_classes": "2010-2027",
-  "pre_rows": 1381,
-  "pre_projected_2027": 92,
+  "pre_rows": 1382,
+  "pre_projected_2027": 93,
   "post_rows": 1351,
   "mock_2027": 93,
   "pre_model": [
@@ -25,15 +25,15 @@
   "projected": "2027 prospects are projections from 2026 college stats (pro-rated to 12 games); the mock pick stands in for draft capital."
  },
  "ids": {
-  "players": 1650,
-  "with_nfl_id": 1510,
+  "players": 1658,
+  "with_nfl_id": 1516,
   "unmatched_value_players": []
  },
  "files": {
   "pre-draft/data/pd_player_grades.csv": {
-   "sha": "963f254c53",
-   "bytes": 250199,
-   "updated": "2026-12-01"
+   "sha": "e8f89cef02",
+   "bytes": 250389,
+   "updated": "2026-12-08"
   },
   "post-draft/data/pd_post_player_grades.csv": {
    "sha": "3a427d8d74",
@@ -41,29 +41,29 @@
    "updated": "2026-11-25"
   },
   "post-draft/data/pd_post_2027_mock_grades.csv": {
-   "sha": "f38c5f540c",
-   "bytes": 44493,
-   "updated": "2026-12-01"
+   "sha": "b3ab31e55a",
+   "bytes": 44481,
+   "updated": "2026-12-08"
   },
   "pre-draft/data/rookie_board_values.csv": {
-   "sha": "6dc3804b9d",
-   "bytes": 264023,
-   "updated": "2026-12-04"
+   "sha": "0c219ea68f",
+   "bytes": 264171,
+   "updated": "2026-12-08"
   },
   "trade-values/data/tv.js": {
-   "sha": "baf0784eed",
-   "bytes": 909866,
-   "updated": "2026-12-04"
+   "sha": "9a12cd3811",
+   "bytes": 929323,
+   "updated": "2026-12-08"
   },
   "value-research/data/dd.js": {
-   "sha": "a4580300a9",
-   "bytes": 20058,
-   "updated": "2026-12-01"
+   "sha": "fa323776ef",
+   "bytes": 19511,
+   "updated": "2026-12-08"
   },
   "data/movers.csv": {
-   "sha": "f3269f2534",
-   "bytes": 10252,
-   "updated": "2026-12-01"
+   "sha": "8e0eee4f23",
+   "bytes": 10302,
+   "updated": "2026-12-08"
   }
  },
  "checks": [
